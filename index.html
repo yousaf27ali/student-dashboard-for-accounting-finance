@@ -131,6 +131,8 @@ textarea{resize:vertical;line-height:1.6}
 .gnums{display:flex;gap:20px;text-align:right;flex-wrap:wrap;justify-content:flex-end}
 .gnums b{display:block;font:700 22px/1.15 Sora,sans-serif;white-space:nowrap}.gnums .sec b{color:var(--acc)}.gnums small{font-size:13px;color:var(--mute);white-space:nowrap}
 @media(max-width:600px){.gtop{flex-direction:column;align-items:stretch;gap:8px}.gnums{justify-content:flex-start;text-align:left}}
+.synbox{padding:14px;border-radius:14px;background:var(--glass2);border:1px solid var(--line)}.synbox.on{border-color:color-mix(in srgb,var(--ok) 55%,var(--line))}.synbox a{color:var(--acc);font-weight:700}.synbox .todo-in{display:flex;gap:8px}.synbox .todo-in input{flex:1;min-width:0}
+.steps{margin:8px 0 10px;padding-left:20px;font-size:14px;display:grid;gap:4px}
 /* modules */
 .mods{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:18px}
 .mod .code{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;color:var(--mute)}
@@ -381,7 +383,48 @@ if(!S||typeof S!=='object'||!S.modules)S=seed();fix();
 /* saving: this device always, plus your Claude account when available */
 let ref=null,writing=false,again=false,ct;
 const setSync=t=>{$('#sync').textContent=t};
-function save(){S.updated=Date.now();try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}if(ref){clearTimeout(ct);ct=setTimeout(push,800)}}
+function save(){S.updated=Date.now();try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}if(SY.token&&SY.gist){SY.dirty=true;clearTimeout(SY.t);SY.t=setTimeout(syPush,1500)}if(ref){clearTimeout(ct);ct=setTimeout(push,800)}}
+/* sync between devices through a secret gist on the user's own GitHub account */
+const SY={token:'',gist:'',login:'',last:0,base:0,busy:false,again:false,dirty:false,t:null,err:''};
+try{Object.assign(SY,JSON.parse(localStorage.getItem('studydesk.sync'))||{});SY.busy=false;SY.dirty=!!SY.dirty}catch(e){}
+const sySave=()=>{try{localStorage.setItem('studydesk.sync',JSON.stringify({token:SY.token,gist:SY.gist,login:SY.login,last:SY.last,base:SY.base,dirty:SY.dirty}))}catch(e){}};
+const SFILE='study-desk.json',SDESC='Study Desk sync (your app data, keep this secret)';
+const ago=t=>{if(!t)return 'not yet';const m=Math.round((Date.now()-t)/60000);return m<1?'just now':m<60?m+' min ago':new Date(t).toLocaleString(undefined,{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})};
+async function gh(path,opt={}){const r=await fetch('https://api.github.com'+path,{...opt,cache:'no-store',headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+SY.token,...(opt.body?{'Content-Type':'application/json'}:{})}});
+  if(!r.ok){const e=new Error('GitHub '+r.status);e.status=r.status;throw e}return r.status===204?null:r.json()}
+async function readGist(g){const f=g&&g.files&&g.files[SFILE];if(!f)return null;let txt=f.content;
+  if(f.truncated||txt==null){const r=await fetch(f.raw_url,{cache:'no-store'});txt=await r.text()}
+  try{const d=JSON.parse(txt);return d&&d.data&&Array.isArray(d.data.modules)?d:null}catch(e){return null}}
+const syPayload=()=>JSON.stringify({app:'study-desk',updated:S.updated||Date.now(),data:S});
+function syShow(t){if(typeof claude!=='undefined')return;setSync(t||(SY.token?'Synced '+ago(SY.last):'Saved on this device'))}
+function syErr(e){if(e&&(e.status===401||e.status===403)){SY.err='token';syShow('Sync stopped: reconnect it');}else{SY.err='net';syShow('Offline: will sync when back online')}}
+function syTake(d,msg){const old=S;S=JSON.parse(JSON.stringify(d.data));S.updated=d.updated||Date.now();fix();try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}
+  SY.base=S.updated;SY.dirty=false;$('#fmain').dataset.id='';renderAll();if(msg)toast(msg,()=>{S=old;save();renderAll()})}
+const syBusyTyping=()=>{const a=document.activeElement;return !$('#modal').hidden||!!(a&&(a.tagName==='TEXTAREA'||(a.tagName==='INPUT'&&!['checkbox','range','radio','button'].includes(a.type))))};
+async function syPull(force){if(!SY.token||!SY.gist||SY.busy)return;if(SY.dirty)return syPush();if(!force&&syBusyTyping())return;
+  SY.busy=true;try{const d=await readGist(await gh('/gists/'+SY.gist));SY.busy=false;
+    if(d&&(d.updated||0)>(S.updated||0))syTake(d);else if(!d){SY.dirty=true;return syPush()}
+    SY.last=Date.now();SY.err='';sySave();syShow()}catch(e){SY.busy=false;if(e.status===404){SY.gist='';sySave();syConnect(SY.token,true)}else syErr(e)}}
+async function syPush(){if(!SY.token||!SY.gist)return;if(SY.busy){SY.again=true;return}SY.busy=true;syShow('Syncing…');
+  try{const d=await readGist(await gh('/gists/'+SY.gist));
+    if(d&&(d.updated||0)>(SY.base||0)&&(d.updated||0)>(S.updated||0)){SY.busy=false;syTake(d,'Newer changes from your other device were loaded');SY.last=Date.now();sySave();syShow();return}
+    await gh('/gists/'+SY.gist,{method:'PATCH',body:JSON.stringify({files:{[SFILE]:{content:syPayload()}}})});
+    SY.base=S.updated;SY.dirty=false;SY.last=Date.now();SY.err='';sySave();syShow()}
+  catch(e){if(e.status===404){SY.gist='';sySave();SY.busy=false;return syConnect(SY.token,true)}syErr(e)}
+  SY.busy=false;if(SY.again){SY.again=false;syPush()}}
+async function syConnect(token,quiet){token=String(token||'').trim();if(!token){toast('Paste your GitHub token first');return}
+  const prev={...SY};SY.token=token;syShow('Connecting…');
+  try{const u=await gh('/user');SY.login=u.login||'';let found=null;
+    for(let pg=1;pg<=5&&!found;pg++){const l=await gh('/gists?per_page=100&page='+pg);found=l.find(g=>g.files&&g.files[SFILE]&&g.description===SDESC)||null;if(l.length<100)break}
+    if(found){SY.gist=found.id;const d=await readGist(await gh('/gists/'+found.id));
+      if(d&&(S.sample&&!d.data.sample||(d.updated||0)>(S.updated||0))){syTake(d,quiet?'':'Sync is on. Your data was loaded from GitHub')}
+      else{SY.dirty=true;SY.base=d?d.updated||0:0;SY.busy=false;await syPush();if(!quiet)toast('Sync is on. This device’s data is now saved to GitHub')}}
+    else{const g=await gh('/gists',{method:'POST',body:JSON.stringify({description:SDESC,public:false,files:{[SFILE]:{content:syPayload()}}})});SY.gist=g.id;SY.base=S.updated||0;if(!quiet)toast('Sync is on. Do the same on your other device with the same token')}
+    SY.last=Date.now();SY.err='';SY.dirty=false;sySave();syShow();if(editing&&editing.kind==='backup')openBackup()}
+  catch(e){Object.assign(SY,prev);SY.busy=false;sySave();syShow();
+    toast(e.status===401?'GitHub didn’t accept that token. Check you copied all of it':e.status===403||e.status===404?'That token can’t save gists. Make a new one with the “gist” box ticked':'Couldn’t reach GitHub. Check your internet and try again')}}
+function syOff(){const keep={...SY};Object.assign(SY,{token:'',gist:'',login:'',last:0,base:0,dirty:false,err:''});sySave();syShow();openBackup();
+  toast('Sync turned off on this device',()=>{Object.assign(SY,keep);sySave();syShow();openBackup()})}
 async function push(){if(!ref)return;if(writing){again=true;return}writing=true;
   try{await ref.set({state:JSON.parse(JSON.stringify(S)),updated:S.updated||Date.now()});setSync('Synced to your account')}
   catch(e){setSync(e&&e.code==='quota_exceeded'?'Account storage full, saved on this device':'Saved on this device')}
@@ -682,9 +725,15 @@ function openForm(kind,id){const C=FORMS[kind],it=id?S[C.coll].find(x=>x.id===id
   $('#modal').hidden=false;weightHint();setTimeout(()=>$('#mfields input,#mfields select')?.focus(),30)}
 const closeForm=()=>{$('#modal').hidden=true;editing=null};
 const inClaude=typeof claude!=='undefined';
-function openBackup(){editing={kind:'backup'};$('#mtitle').textContent='Backup and restore';$('#msave').textContent='Restore backup';
+function openBackup(){editing={kind:'backup'};$('#mtitle').textContent='Sync and backup';$('#msave').textContent='Restore backup';
   const n=[S.modules.length+' modules',S.tasks.length+' assignments',S.exams.length+' exams',S.notes.length+' documents'].join(', ');
-  $('#mfields').innerHTML=`<p class="wide note-s" style="margin:0">A backup holds everything: ${esc(n)}, folders, to-dos and study time. Use it to move your data to another device or another copy of Study Desk.</p>
+  const tokUrl='https://github.com/settings/tokens/new?scopes=gist&description=Study%20Desk%20sync';
+  const sync=inClaude?`<div class="wide synbox"><h3>Sync between devices</h3><p class="note-s" style="margin:4px 0 0">Sync works in the GitHub version of Study Desk, not inside Claude.</p></div>`
+   :SY.token&&SY.gist?`<div class="wide synbox on"><h3>Sync between devices: on</h3><p class="note-s" style="margin:4px 0 8px">Connected to GitHub${SY.login?' as <b>'+esc(SY.login)+'</b>':''}. Last synced ${esc(ago(SY.last))}.${SY.err==='token'?' <b class="late">GitHub stopped accepting the token. Turn sync off and connect again with a new token.</b>':''} Changes show on your other devices within about a minute.</p><div class="gtools"><button type="button" class="btn sm pri" data-act="ssync">Sync now</button><button type="button" class="btn sm" data-act="soff">Turn off on this device</button></div></div>`
+   :`<div class="wide synbox"><h3>Sync between devices</h3><ol class="steps"><li>Open <a href="${tokUrl}" target="_blank" rel="noopener">this GitHub page</a> and sign in if asked.</li><li>Set <b>Expiration</b> to <b>No expiration</b>. Leave the <b>gist</b> box ticked.</li><li>Scroll down, click <b>Generate token</b>, then copy the code (it starts with <b>ghp_</b>).</li><li>Paste it here and tap <b>Connect</b>. Then do the same on your other device with the same code.</li></ol>
+     <div class="todo-in"><input id="stok" type="password" placeholder="Paste your token (ghp_…)" autocomplete="off" aria-label="GitHub token"><button type="button" class="btn pri" data-act="sconn">Connect</button></div>
+     <p class="note-s" style="margin:8px 0 0">Your data is saved in a secret spot on your own GitHub account. Keep the token private, like a password.</p></div>`;
+  $('#mfields').innerHTML=sync+`<h3 class="wide" style="margin-top:6px">Backup</h3><p class="wide note-s" style="margin:0">A backup holds everything: ${esc(n)}, folders, to-dos and study time. Use it to move your data to another device or another copy of Study Desk.</p>
   <div class="wide gtools"><button type="button" class="btn" data-act="bcopy">Copy backup</button><button type="button" class="btn" data-act="bdown">Download backup file</button></div>
   ${inClaude?'<p class="wide note-s" style="margin:0">Inside Claude, downloads may be blocked. Use Copy backup, then paste it into the other copy.</p>':''}
   <label class="fld wide"><span>Restore: paste a backup here, or choose a backup file</span><textarea id="brest" rows="5" placeholder="Paste your backup text here"></textarea></label>
@@ -770,6 +819,9 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-act]');i
   else if(a==='creset'){delete CS.vals[CS.id];renderCalc()}
   else if(a==='ccopy'){if(!lastCopy)return;try{navigator.clipboard.writeText(lastCopy).then(()=>toast('Working copied. Paste it into a document in Files.'),()=>toast('Copy isn’t available here'))}catch(e){toast('Copy isn’t available here')}}
   else if(a==='backup')openBackup();
+  else if(a==='sconn')syConnect($('#stok').value);
+  else if(a==='ssync'){if(SY.dirty)syPush().then(()=>openBackup());else syPull(true).then(()=>{openBackup();toast('Up to date')})}
+  else if(a==='soff')syOff();
   else if(a==='bcopy'){const txt=backupText(),fall=()=>{$('#brest').value=txt;$('#brest').select();toast('Copy isn’t available here. The backup is in the box: select all and copy it')};
     try{navigator.clipboard.writeText(txt).then(()=>toast('Backup copied. Paste it into the other copy’s Restore box'),fall)}catch(e){fall()}}
   else if(a==='bdown'){try{const u=URL.createObjectURL(new Blob([backupText()],{type:'application/json'})),l=document.createElement('a');l.href=u;l.download=`study-desk-backup-${iso(today())}.json`;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast(inClaude?'If nothing downloaded, use Copy backup instead':'Backup file downloaded')}catch(e){toast('Download isn’t available here. Use Copy backup')}}
@@ -798,14 +850,16 @@ $('#mlogf').addEventListener('submit',ev=>{ev.preventDefault();const h=Math.max(
   $('#mh').value='';$('#mm').value='';logSession(min,$('#tmod').value,d.getTime())});
 $('#todoForm').addEventListener('submit',ev=>{ev.preventDefault();const v=$('#todoText').value.trim();if(!v)return;S.todos.push({id:nid(),text:v,done:false});$('#todoText').value='';save();renderOverview()});
 $('#modal').addEventListener('click',ev=>{if(ev.target.id==='modal')closeForm()});
-document.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&ev.target.id==='fq'){const b=$('#flist button.f');if(b)pickFx(b.dataset.id,true)}if(ev.key==='Escape'&&!$('#modal').hidden)closeForm()});
+document.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&ev.target.id==='stok'){ev.preventDefault();syConnect(ev.target.value);return}if(ev.key==='Enter'&&ev.target.id==='fq'){const b=$('#flist button.f');if(b)pickFx(b.dataset.id,true)}if(ev.key==='Escape'&&!$('#modal').hidden)closeForm()});
 
 const VIEWS=['overview','modules','assignments','exams','files','formulas'];
 function route(){let h=location.hash.slice(1);if(h==='notes')h='files';const v=VIEWS.includes(h)?h:'overview';$$('[data-view]').forEach(s=>s.hidden=s.dataset.view!==v);$$('.nav a').forEach(a=>a.setAttribute('aria-current',a.getAttribute('href')==='#'+v?'page':'false'));window.scrollTo(0,0)}
 window.addEventListener('hashchange',route);
 function renderAll(){$('#fmain').dataset.id='';renderOverview();renderModules();renderTasks();renderExams();renderFiles()}
 if(!inClaude&&'serviceWorker' in navigator&&location.protocol==='https:'){try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}}
-renderAll();renderCalc();drawT();$('#md').value=iso(today());$('#md').max=iso(today());if(SW.start||SW.acc)swMode();route();
+renderAll();renderCalc();drawT();
+if(!inClaude){syShow();syPull();window.addEventListener('focus',()=>syPull());document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')syPull();else if(SY.dirty)syPush()});window.addEventListener('online',()=>syPull());setInterval(()=>{if(document.visibilityState==='visible')syPull()},60000)}
+$('#md').value=iso(today());$('#md').max=iso(today());if(SW.start||SW.acc)swMode();route();
 }
 </script>
 </body>

@@ -19,7 +19,9 @@ It opens full screen with its own icon, and works offline after the first visit.
 
 ## Moving or backing up your data
 
-Data stays on the device and browser where you entered it. Use the **download icon** in the top bar (Backup and restore) to:
+**Sync between phone and Mac:** tap the download icon in the top bar, follow the four steps under "Sync between devices" to make a GitHub token, and paste the same token on each device. Your data is kept in a secret gist on your GitHub account.
+
+Without sync, data stays on the device where you entered it. The same panel lets you:
 
 - **Copy backup** or **Download backup file** to save everything.
 - **Restore backup** by pasting the text or choosing the file on another device.

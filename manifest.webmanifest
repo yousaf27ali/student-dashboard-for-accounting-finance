@@ -1,0 +1,14 @@
+{
+  "name": "Study Desk",
+  "short_name": "Study Desk",
+  "description": "Modules, assignments, exams, notes, grades and a focus timer for an accounting and finance course.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#051316",
+  "theme_color": "#051316",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+  ]
+}

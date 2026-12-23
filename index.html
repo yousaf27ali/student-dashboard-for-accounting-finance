@@ -421,7 +421,7 @@ function sampleFolders(){
   {id:nid(),folder:by[fr.id],mod:fr.id,kind:'seminar',date:plus(-3),title:'Seminar 9: Goodwill on acquisition of S Ltd',updated:Date.now()-3*864e5,body:'P Ltd bought 80% of S Ltd. NCI measured at fair value. Goodwill working below.',grid:[['Goodwill working','£000'],['Consideration transferred','8000'],['NCI at fair value','2200'],['Less: share capital','(5000)'],['Less: retained earnings at acquisition','(3400)'],['Less: fair value uplift on land','(600)']]});
 }
 const blank=()=>({sample:false,updated:Date.now(),folders:[],modules:[],tasks:[],exams:[],notes:[],todos:[],sessions:[],classes:[],degree:defDegree()});
-const defDegree=()=>({cur:1,w:{1:0,2:40,3:60,4:0},manual:{},target:70});
+const defDegree=()=>({cur:2,w:{1:0,2:40,3:60,4:0},manual:{},target:70});
 function fix(){if(!S.v3){S.v3=1;for(const t of S.tasks||[])if(!Array.isArray(t.steps))t.steps=S.sample&&t.status!=='done'?mkSteps(t.status==='doing'?3:0):[]}
 if(!Array.isArray(S.folders)){S.folders=[];if(S.sample)sampleFolders()}if(!Array.isArray(S.classes)&&S.sample){const sd=seed(),by={};for(const m of sd.modules)by[m.id]=S.modules.find(x=>x.code===m.code)?.id||'';S.classes=sd.classes.map(c=>({...c,mod:by[c.mod]||''}));if(!S.degree)S.degree=sd.degree}
 for(const k of ['folders','modules','tasks','exams','notes','todos','sessions','classes'])if(!Array.isArray(S[k]))S[k]=[];

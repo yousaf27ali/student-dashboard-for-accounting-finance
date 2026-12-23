@@ -1,6 +1,6 @@
 # Study Desk
 
-A personal study dashboard for an accounting and finance course: modules, assignments, exams, files and notes, a grade calculator, a formula calculator and a focus timer.
+A personal study dashboard for a students in University/College/School: modules, assignments, exams, files and notes, a grade calculator, a formula calculator and a focus timer.
 
 It's a single web page with no build step and no server. Everything you enter is saved in your browser on the device you're using.
 

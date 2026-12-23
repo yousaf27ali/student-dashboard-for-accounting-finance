@@ -150,6 +150,25 @@ textarea{resize:vertical;line-height:1.6}
 @media(max-width:600px){.gtop{flex-direction:column;align-items:stretch;gap:8px}.gnums{justify-content:flex-start;text-align:left}}
 .synbox{padding:14px;border-radius:14px;background:var(--glass2);border:1px solid var(--line)}.synbox.on{border-color:color-mix(in srgb,var(--ok) 55%,var(--line))}.synbox a{color:var(--acc);font-weight:700}.synbox .todo-in{display:flex;gap:8px}.synbox .todo-in input{flex:1;min-width:0}
 .steps{margin:8px 0 10px;padding-left:20px;font-size:14px;display:grid;gap:4px}
+.tt{display:grid;grid-template-columns:repeat(var(--n,5),minmax(170px,1fr));gap:12px;overflow-x:auto;padding-bottom:4px}
+.ttd{display:flex;flex-direction:column;gap:8px;min-height:180px;padding:12px;border-radius:16px;background:var(--glass);border:1px solid var(--line)}
+.ttd.now{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+.ttd>header{display:flex;justify-content:space-between;align-items:baseline;font-weight:700}.ttd>header small{color:var(--acc);font-size:12px}
+.cls{display:grid;gap:3px;padding:10px 8px 10px 12px;border-radius:12px;background:var(--glass2);border:1px solid var(--line);border-left:4px solid var(--c,var(--acc));position:relative}
+.cls.off{opacity:.55}.cls.live{box-shadow:0 0 0 2px var(--acc)}
+.cls .tm,.trow .tm{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.cls .ty{font-size:13px;color:var(--mute)}.cls .acts{display:flex;gap:4px;margin-top:4px;align-items:center;flex-wrap:wrap}
+.trow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.trow:last-child{border-bottom:0}
+.trow .bar4{width:4px;align-self:stretch;border-radius:4px}
+.badge{display:inline-block;padding:2px 8px;border-radius:99px;background:var(--acc);color:var(--accInk);font-size:12px;font-weight:700;margin-left:6px;vertical-align:middle}
+.deg{display:grid;grid-template-columns:minmax(220px,1fr) 2fr;gap:22px;align-items:start}
+.deg .bignum{font:700 54px/1 Sora,sans-serif;letter-spacing:-.02em}
+.yrs{display:grid;gap:8px}.yr{display:grid;grid-template-columns:90px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 12px;border-radius:12px;background:var(--glass);border:1px solid var(--line)}
+.yr.cur{border-color:var(--acc)}.yr b{font-variant-numeric:tabular-nums}
+.yrtab{display:grid;grid-template-columns:auto 1fr 1fr;gap:8px 10px;align-items:center}.yrtab input{width:100%}
+.calopt{display:grid;gap:8px}.chip.on{border-color:var(--acc);color:var(--acc)}
+@media(max-width:900px){.deg{grid-template-columns:1fr}}
+@media(max-width:600px){.tt{grid-template-columns:1fr}.ttd{min-height:0}.ttd.emp{display:none}.yr{grid-template-columns:70px minmax(0,1fr) auto}}
 /* modules */
 .mods{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:18px}
 .mod .code{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;color:var(--mute)}
@@ -257,7 +276,7 @@ table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-bl
 <nav class="top glass" aria-label="Views">
   <div class="brand"><b></b>Study Desk</div>
   <div class="nav">
-    <a href="#overview">Overview</a><a href="#modules">Modules</a><a href="#assignments">Assignments</a><a href="#exams">Exams</a><a href="#files">Files</a><a href="#formulas">Formulas</a>
+    <a href="#overview">Overview</a><a href="#timetable">Timetable</a><a href="#modules">Modules</a><a href="#assignments">Assignments</a><a href="#exams">Exams</a><a href="#files">Files</a><a href="#formulas">Formulas</a>
   </div>
   <span class="sync" id="sync">Saved on this device</span><button class="ico" data-act="theme" aria-label="Colour theme" title="Colour theme"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.6-.9 1.2-1.8-.5-1-.1-2.2 1.2-2.2H17a4 4 0 0 0 4-4c0-5-4-10-9-10z"/><circle cx="7.5" cy="11" r="1.2"/><circle cx="10.5" cy="7" r="1.2"/><circle cx="15.5" cy="7.5" r="1.2"/></svg></button><button class="ico" data-act="backup" aria-label="Backup and restore" title="Backup and restore"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 17v3h16v-3"/></svg></button>
 </nav>
@@ -268,8 +287,9 @@ table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-bl
     <div class="next" id="next"></div>
     <div class="kpis" id="kpis"></div>
   </div>
+  <div class="glass pad card" id="todayCard"></div>
   <div class="glass pad card">
-    <header><h2>Next two weeks</h2><span class="note-s">Tap an item to edit it</span></header>
+    <header><h2>Next two weeks</h2><span style="display:flex;gap:8px;align-items:center"><span class="note-s">Tap an item to edit it</span><button class="btn sm" data-act="cal">Add to calendar</button></span></header>
     <div class="strip" id="strip"></div>
   </div>
   <div class="grid3">
@@ -292,20 +312,26 @@ table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-bl
   </div>
 </section>
 
+<section data-view="timetable" hidden>
+  <div class="head"><div><h1>Timetable</h1><p class="sub" id="ttSub"></p></div><div class="tbar"><button class="btn" data-act="cal">Add to calendar</button><button class="btn pri" data-act="add" data-kind="class">+ Add class</button></div></div>
+  <div class="tt" id="tt"></div>
+</section>
+
 <section data-view="modules" hidden>
   <div class="head"><div><h1>Modules</h1><p class="sub" id="modSub"></p></div><button class="btn pri" data-act="add" data-kind="module">+ Add module</button></div>
+  <div class="glass pad card" id="degree"></div>
   <div class="mods" id="mods"></div>
 </section>
 
 <section data-view="assignments" hidden>
-  <div class="head"><div><h1>Assignments</h1><p class="sub" id="taskSub"></p></div><button class="btn pri" data-act="add" data-kind="task">+ Add assignment</button></div>
+  <div class="head"><div><h1>Assignments</h1><p class="sub" id="taskSub"></p></div><div class="tbar"><button class="btn" data-act="cal">Add to calendar</button><button class="btn pri" data-act="add" data-kind="task">+ Add assignment</button></div></div>
   <div class="sumrow" id="tsum"></div>
   <div class="tbar"><select id="tmodf" aria-label="Filter by module"></select><div class="seg" id="tview"><button data-act="tv" data-v="list" aria-pressed="true">By due date</button><button data-act="tv" data-v="mod" aria-pressed="false">By module</button></div><span class="note-s">Tap an assignment to open its checklist, brief and feedback.</span></div>
   <div id="tasks" style="display:grid;gap:10px"></div>
 </section>
 
 <section data-view="exams" hidden>
-  <div class="head"><div><h1>Exams</h1><p class="sub" id="examSub"></p></div><button class="btn pri" data-act="add" data-kind="exam">+ Add exam</button></div>
+  <div class="head"><div><h1>Exams</h1><p class="sub" id="examSub"></p></div><div class="tbar"><button class="btn" data-act="cal">Add to calendar</button><button class="btn pri" data-act="add" data-kind="exam">+ Add exam</button></div></div>
   <div class="exams" id="exams"></div>
   <div id="pastEx"></div>
 </section>
@@ -371,6 +397,7 @@ function seed(){
   const M=[m('FR201','Financial Reporting','Dr A. Mensah',0),m('MA202','Management Accounting','Prof L. Hart',1),m('CF203','Corporate Finance','Dr R. Iqbal',3),m('AA204','Audit & Assurance','Ms J. Kowalski',2),m('TX205','Taxation','Mr D. Osei',4),m('BL206','Business Law & Ethics','Dr S. Patel',6)];
   const [fr,ma,cf,aa,tx,bl]=M.map(x=>x.id);
   const t=(title,mod,d,weight,status,grade='')=>({id:nid(),title,mod,due:plus(d),weight,status,grade});
+  const cl=(mod,type,day,start,end,room,from='',until='')=>({id:nid(),mod,type,day,start,end,room,from,until});
   const e=(title,mod,d,time,room,weight)=>({id:nid(),title,mod,date:plus(d),time,room,weight,grade:'',prep:Math.max(0,60-d)});
   const now=Date.now();
   return {sample:true,updated:0,modules:M,
@@ -380,6 +407,8 @@ function seed(){
       {id:nid(),mod:cf,title:'WACC: things I keep forgetting',updated:now-3*864e5,body:'Use market values, not book values, for the weights.\nCost of debt is post-tax: Kd × (1 − t).\nKe from CAPM: Rf + β(Rm − Rf).\nOnly use WACC when the project has the same business and financial risk as the firm.'},
       {id:nid(),mod:ma,title:'Variance formulas',updated:now-5*864e5,body:'Favourable = actual cost below standard, or actual revenue above budget.\nMaterial price: (SP − AP) × AQ\nMaterial usage: (SQ − AQ) × SP\nLabour rate: (SR − AR) × AH\nLabour efficiency: (SH − AH) × SR'}],
     todos:[{id:nid(),text:'Email tutor about the NCI calculation',done:false},{id:nid(),text:'Print the MA 2024 past paper',done:false},{id:nid(),text:'Book a library study room for Thursday',done:true}],
+    classes:[cl(fr,'Lecture',1,'10:00','12:00','Lecture Theatre 1'),cl(fr,'Seminar',3,'14:00','15:00','Room B12'),cl(ma,'Lecture',2,'09:00','11:00','Room A2'),cl(ma,'Workshop',4,'13:00','14:00','Computer Lab 3'),cl(cf,'Lecture',4,'10:00','12:00','Great Hall'),cl(cf,'Seminar',3,'11:00','12:00','Room C4'),cl(aa,'Lecture',1,'14:00','16:00','Room A1',plus(19)),cl(tx,'Lecture',2,'13:00','15:00','Great Hall',plus(19)),cl(bl,'Seminar',5,'10:00','11:00','Room D2',plus(19))],
+    degree:{cur:2,w:{1:0,2:40,3:60,4:0},manual:{1:64.5},target:70},
     sessions:[{mod:fr,min:50,at:now-864e5},{mod:cf,min:25,at:now-2*864e5},{mod:ma,min:75,at:now-5*36e5},{mod:fr,min:25,at:now-3*36e5}]};
 }
 function sampleFolders(){
@@ -391,9 +420,13 @@ function sampleFolders(){
   S.notes.push({id:nid(),folder:by[fr.id],mod:fr.id,kind:'lecture',date:plus(-7),title:'Week 9 lecture: Group accounts and control',updated:Date.now()-7*864e5,body:'Key points\n• A parent controls a subsidiary when it has power, exposure to variable returns and the ability to use its power (IFRS 10).\n• Consolidate 100% of the subsidiary’s assets and liabilities, then show the NCI share separately.\n• NCI can be measured at fair value or at its share of net assets.\n\nQuestions for the seminar\n• When can a 45% holding still give control?'},
   {id:nid(),folder:by[fr.id],mod:fr.id,kind:'seminar',date:plus(-3),title:'Seminar 9: Goodwill on acquisition of S Ltd',updated:Date.now()-3*864e5,body:'P Ltd bought 80% of S Ltd. NCI measured at fair value. Goodwill working below.',grid:[['Goodwill working','£000'],['Consideration transferred','8000'],['NCI at fair value','2200'],['Less: share capital','(5000)'],['Less: retained earnings at acquisition','(3400)'],['Less: fair value uplift on land','(600)']]});
 }
-const blank=()=>({sample:false,updated:Date.now(),folders:[],modules:[],tasks:[],exams:[],notes:[],todos:[],sessions:[]});
+const blank=()=>({sample:false,updated:Date.now(),folders:[],modules:[],tasks:[],exams:[],notes:[],todos:[],sessions:[],classes:[],degree:defDegree()});
+const defDegree=()=>({cur:1,w:{1:0,2:40,3:60,4:0},manual:{},target:70});
 function fix(){if(!S.v3){S.v3=1;for(const t of S.tasks||[])if(!Array.isArray(t.steps))t.steps=S.sample&&t.status!=='done'?mkSteps(t.status==='doing'?3:0):[]}
-if(!Array.isArray(S.folders)){S.folders=[];if(S.sample)sampleFolders()}for(const k of ['folders','modules','tasks','exams','notes','todos','sessions'])if(!Array.isArray(S[k]))S[k]=[];S.sessions=S.sessions.filter(s=>Date.now()-s.at<90*864e5)}
+if(!Array.isArray(S.folders)){S.folders=[];if(S.sample)sampleFolders()}if(!Array.isArray(S.classes)&&S.sample){const sd=seed(),by={};for(const m of sd.modules)by[m.id]=S.modules.find(x=>x.code===m.code)?.id||'';S.classes=sd.classes.map(c=>({...c,mod:by[c.mod]||''}));if(!S.degree)S.degree=sd.degree}
+for(const k of ['folders','modules','tasks','exams','notes','todos','sessions','classes'])if(!Array.isArray(S[k]))S[k]=[];
+if(!S.degree||typeof S.degree!=='object')S.degree=defDegree();const dd=defDegree();for(const k of ['w','manual'])if(!S.degree[k]||typeof S.degree[k]!=='object')S.degree[k]=dd[k];if(!S.degree.cur)S.degree.cur=1;if(!S.degree.target)S.degree.target=70;
+if(!S.cal||typeof S.cal!=='object')S.cal={dl:true,ex:true,cl:true,rem:2};S.sessions=S.sessions.filter(s=>Date.now()-s.at<90*864e5)}
 let S;try{S=JSON.parse(localStorage.getItem(LS))}catch(e){}
 if(!S||typeof S!=='object'||!S.modules)S=seed();fix();
 
@@ -425,7 +458,7 @@ async function syPull(force){if(!SY.token||!SY.gist||SY.busy)return;if(SY.dirty)
 async function syPush(){if(!SY.token||!SY.gist)return;if(SY.busy){SY.again=true;return}SY.busy=true;syShow('Syncing…');
   try{const d=await readGist(await gh('/gists/'+SY.gist));
     if(d&&(d.updated||0)>(SY.base||0)&&(d.updated||0)>(S.updated||0)){SY.busy=false;syTake(d,'Newer changes from your other device were loaded');SY.last=Date.now();sySave();syShow();return}
-    await gh('/gists/'+SY.gist,{method:'PATCH',body:JSON.stringify({files:{[SFILE]:{content:syPayload()}}})});
+    await gh('/gists/'+SY.gist,{method:'PATCH',body:JSON.stringify({files:{[SFILE]:{content:syPayload()},'study-desk.ics':{content:icsText(S.cal)}}})});
     SY.base=S.updated;SY.dirty=false;SY.last=Date.now();SY.err='';sySave();syShow()}
   catch(e){if(e.status===404){SY.gist='';sySave();SY.busy=false;return syConnect(SY.token,true)}syErr(e)}
   SY.busy=false;if(SY.again){SY.again=false;syPush()}}
@@ -436,7 +469,7 @@ async function syConnect(token,quiet){token=String(token||'').trim();if(!token){
     if(found){SY.gist=found.id;const d=await readGist(await gh('/gists/'+found.id));
       if(d&&(S.sample&&!d.data.sample||(d.updated||0)>(S.updated||0))){syTake(d,quiet?'':'Sync is on. Your data was loaded from GitHub')}
       else{SY.dirty=true;SY.base=d?d.updated||0:0;SY.busy=false;await syPush();if(!quiet)toast('Sync is on. This device’s data is now saved to GitHub')}}
-    else{const g=await gh('/gists',{method:'POST',body:JSON.stringify({description:SDESC,public:false,files:{[SFILE]:{content:syPayload()}}})});SY.gist=g.id;SY.base=S.updated||0;if(!quiet)toast('Sync is on. Do the same on your other device with the same token')}
+    else{const g=await gh('/gists',{method:'POST',body:JSON.stringify({description:SDESC,public:false,files:{[SFILE]:{content:syPayload()},'study-desk.ics':{content:icsText(S.cal)}}})});SY.gist=g.id;SY.base=S.updated||0;if(!quiet)toast('Sync is on. Do the same on your other device with the same token')}
     SY.last=Date.now();SY.err='';SY.dirty=false;sySave();syShow();if(editing&&editing.kind==='backup')openBackup()}
   catch(e){Object.assign(SY,prev);SY.busy=false;sySave();syShow();
     toast(e.status===401?'GitHub didn’t accept that token. Check you copied all of it':e.status===403||e.status===404?'That token can’t save gists. Make a new one with the “gist” box ticked':'Couldn’t reach GitHub. Check your internet and try again')}}
@@ -482,6 +515,94 @@ function gradeBlock(m){const s=stats(m),banked=s.gw/100,lost=Math.max(0,s.w-bank
   ${s.w?`<p class="gline">You’ve secured <b>${f1(banked)}%</b> of the module from the ${s.w}% marked so far · ${s.rem}% still to come${s.pend.length?': '+esc(s.pend.map(x=>`${x.title} (${num(x.weight)}%)`).join(', ')):''} · best possible ${f1(best)}%</p>`:''}
   ${body}${warn}</div>`}
 const cls=p=>p==null?'':p>=70?'First':p>=60?'2:1':p>=50?'2:2':p>=40?'Third':'Below pass';
+const DAYS=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+const dow=d=>(d.getDay()+6)%7+1;
+const modYear=m=>+m.year||S.degree.cur||1;
+function yearAvg(y){const man=num(S.degree.manual?.[y]);const ms=S.modules.filter(m=>modYear(m)===y);let s=0,c=0;
+  for(const m of ms){const st=stats(m),cr=num(m.credits)||0;if(st.cur!=null&&cr){s+=st.cur*cr;c+=cr}}
+  const cr=ms.reduce((a,m)=>a+(num(m.credits)||0),0);
+  return man!=null?{avg:man,man:true,mods:ms.length,cr}:{avg:c?s/c:null,man:false,mods:ms.length,cr,marked:c}}
+function degree(){const D=S.degree,ys=[1,2,3,4].filter(y=>(num(D.w[y])||0)>0||S.modules.some(m=>modYear(m)===y)||num(D.manual?.[y])!=null);
+  const rows=ys.map(y=>({y,w:num(D.w[y])||0,...yearAvg(y)}));const W=rows.reduce((a,r)=>a+r.w,0);
+  const got=rows.filter(r=>r.w>0&&r.avg!=null),gw=got.reduce((a,r)=>a+r.w,0),proj=gw?got.reduce((a,r)=>a+r.avg*r.w,0)/gw:null;
+  const done=rows.filter(r=>r.w>0&&r.y<D.cur&&r.avg!=null),doneW=done.reduce((a,r)=>a+r.w,0),doneS=done.reduce((a,r)=>a+r.avg*r.w,0);
+  const left=rows.filter(r=>r.w>0&&!(r.y<D.cur&&r.avg!=null)),leftW=left.reduce((a,r)=>a+r.w,0);
+  const needFor=t=>leftW>0?(t*W-doneS)/leftW:null;
+  return {rows,W,proj,cur:D.cur,left,leftW,needFor,target:num(D.target)||70}}
+const ytxt=ys=>ys.map(r=>'Year '+r.y).join(ys.length>2?', ':' and ').replace(/, (Year \d)$/,' and $1');
+function renderDegree(){const g=degree(),t=g.target,f1=v=>(Math.round(v*10)/10).toFixed(1);
+  if(!S.modules.length){$('#degree').innerHTML='';$('#degree').hidden=true;return}$('#degree').hidden=false;
+  let need='';if(!g.W)need='Set how much each year counts to see your degree average.';else if(g.leftW>0){const n=g.needFor(t),nm=CLASSES.find(c=>c[0]===t)?.[1]||t+'%';
+    need=n<=100&&g.proj!=null&&g.proj>=t?`You’re on track for a <b>${nm}</b>. Average <b>${f1(Math.max(n,0))}%</b> or more across ${ytxt(g.left)} to get it.`:n>100?`A ${nm} is out of reach now. Aim for the next class down.`:`For a <b>${nm}</b>, average <b>${f1(Math.max(0,n))}%</b> across ${ytxt(g.left)}.`}
+  const chips=g.leftW>0?CLASSES.map(([v,nm])=>{const n=g.needFor(v);return `<span class="chip${v===t?' on':''}">${nm}: ${n<=0?'secured':n>100?'out of reach':f1(n)+'%'}</span>`}).join(''):'';
+  $('#degree').innerHTML=`<header><h2>Degree average</h2><button class="btn sm" data-act="degset">Degree settings</button></header>
+  <div class="deg"><div><div class="note-s">Projected degree result</div><div class="bignum">${g.proj==null?'–':f1(g.proj)+'%'}</div><p class="sub" style="margin:6px 0 0">${g.proj==null?'No marks in years that count yet':cls(g.proj)+' · based on marks so far'}</p></div>
+  <div style="display:grid;gap:12px"><div class="yrs">${g.rows.map(r=>`<div class="yr${r.y===g.cur?' cur':''}"><b>Year ${r.y}</b><span class="note-s">${r.w?`Counts ${r.w}%`:'Doesn’t count'} · ${r.man?'from your transcript':r.mods?`${r.mods} ${r.mods===1?'module':'modules'}, ${r.cr} credits`:'no modules yet'}${r.y===g.cur?' · this year':''}</span><b>${r.avg==null?'–':f1(r.avg)+'%'}</b></div>`).join('')}</div>
+  ${need?`<div class="need">${need}</div>`:''}${chips?`<div class="chips">${chips}</div>`:''}</div></div>`}
+const activeOn=(c,d)=>(!c.from||d>=c.from)&&(!c.until||d<=c.until);
+const hm=()=>{const d=new Date();return pad(d.getHours())+':'+pad(d.getMinutes())};
+function classRow(c,live){const m=modOf(c.mod);return `<div class="trow"><span class="bar4" style="background:${col(m)}"></span><div class="t" style="white-space:normal"><div><span class="tm">${esc(c.start)}–${esc(c.end)}</span> · ${esc(c.type)}${live?'<span class="badge">Now</span>':''}</div><div class="note-s">${esc(m?((m.code?m.code+' ':'')+m.name):'No module')}${c.room?' · '+esc(c.room):''}</div></div><button class="btn sm" data-act="cdoc" data-id="${esc(c.id)}">Notes</button></div>`}
+function renderToday(){const el=$('#todayCard');if(!el)return;const d=iso(today()),w=dow(today()),now=hm();
+  if(!S.classes.length){el.innerHTML=`<header><h2>Today’s classes</h2></header><p class="empty" style="padding:4px 0">Add your lectures and seminars to see today’s classes here.</p><div><button class="btn sm pri" data-act="add" data-kind="class">+ Add a class</button> <a class="btn sm" href="#timetable">Timetable</a></div>`;return}
+  const tc=S.classes.filter(c=>+c.day===w&&activeOn(c,d)).sort((a,b)=>a.start<b.start?-1:1);
+  let body=tc.map(c=>classRow(c,now>=c.start&&now<c.end)).join('');
+  if(!tc.length){let nx=null;for(let i=1;i<=14&&!nx;i++){const dt=today();dt.setDate(dt.getDate()+i);const ds=iso(dt);const l=S.classes.filter(c=>+c.day===dow(dt)&&activeOn(c,ds)).sort((a,b)=>a.start<b.start?-1:1);if(l.length)nx={dt,c:l[0],n:l.length}}
+    body=`<p class="empty" style="padding:4px 0">No classes today.${nx?` Next: <b>${esc(nx.dt.toLocaleDateString(undefined,{weekday:'long'}))} ${esc(nx.c.start)}</b>, ${esc(nx.c.type.toLowerCase())} for ${esc(modOf(nx.c.mod)?.code||modOf(nx.c.mod)?.name||'a module')}${nx.n>1?` (${nx.n} classes that day)`:''}.`:''}</p>`}
+  const left=tc.filter(c=>c.end>now).length;
+  el.innerHTML=`<header><h2>Today’s classes</h2><span style="display:flex;gap:8px;align-items:center"><span class="note-s">${tc.length?(left?left+' still to go':'All done for today'):''}</span><a class="btn sm" href="#timetable">Timetable</a></span></header><div>${body}</div>`}
+function renderTimetable(){const d0=today(),w=dow(d0),mon=new Date(d0);mon.setDate(mon.getDate()-(w-1));const now=hm();
+  const used=new Set(S.classes.map(c=>+c.day)),days=[1,2,3,4,5,...[6,7].filter(x=>used.has(x))];
+  const cr=S.classes.length;$('#ttSub').textContent=cr?`${cr} ${cr===1?'class':'classes'} a week · tap Notes to open that class’s notes`:'Add each weekly lecture, seminar or workshop once and it repeats every week.';
+  $('#tt').style.setProperty('--n',days.length);
+  $('#tt').innerHTML=days.map(dn=>{const dt=new Date(mon);dt.setDate(mon.getDate()+dn-1);const ds=iso(dt),isT=dn===w;
+    const l=S.classes.filter(c=>+c.day===dn).sort((a,b)=>a.start<b.start?-1:1);
+    return `<div class="ttd${isT?' now':''}${l.length?'':' emp'}"><header><span>${DAYS[dn-1]}</span>${isT?'<small>Today</small>':`<small style="color:var(--mute)">${dt.getDate()} ${esc(dt.toLocaleDateString(undefined,{month:'short'}))}</small>`}</header>
+    ${l.map(c=>{const m=modOf(c.mod),on=activeOn(c,ds),live=isT&&on&&now>=c.start&&now<c.end;
+      return `<div class="cls${on?'':' off'}${live?' live':''}" style="--c:${col(m)}"><span class="tm">${esc(c.start)}–${esc(c.end)}${live?'<span class="badge">Now</span>':''}</span><b style="font-size:15px">${esc(m?m.code||m.name:'No module')}</b><span class="ty">${esc(c.type)}${c.room?' · '+esc(c.room):''}</span>${on?'':`<span class="ty">${c.from&&ds<c.from?'Starts '+esc(fmt(c.from)):'Ended '+esc(fmt(c.until))}</span>`}
+      <div class="acts"><button class="btn sm" data-act="cdoc" data-id="${esc(c.id)}">Notes</button><button class="ico" data-act="edit" data-kind="class" data-id="${esc(c.id)}" aria-label="Edit class">${IC.edit}</button><button class="ico" data-act="del" data-coll="classes" data-id="${esc(c.id)}" aria-label="Delete class">${IC.del}</button></div></div>`}).join('')||'<p class="empty" style="padding:2px 0;font-size:14px">Free</p>'}</div>`}).join('')}
+
+/* calendar file (.ics) */
+function icsText(o){o=o||S.cal||{};const R=num(o.rem)||2,L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Study Desk//EN','CALSCALE:GREGORIAN','METHOD:PUBLISH','X-WR-CALNAME:Study Desk','X-PUBLISHED-TTL:PT1H','REFRESH-INTERVAL;VALUE=DURATION:PT1H'];
+  const st=new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d+/,''),e=t=>String(t||'').replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\r?\n/g,'\\n');
+  const dt=s=>String(s).replace(/-/g,''),tm=t=>String(t||'00:00').replace(':','')+'00',mc=id=>{const m=modOf(id);return m?(m.code||m.name):''};
+  const al=(trig,txt)=>['BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+e(txt),'TRIGGER:'+trig,'END:VALARM'];
+  const ev=(id,lines)=>L.push('BEGIN:VEVENT','UID:'+id+'@study-desk','DTSTAMP:'+st,...lines,'END:VEVENT');
+  if(o.dl!==false)for(const t of S.tasks)if(t.status!=='done'&&t.due){const nx=pdate(t.due);nx.setDate(nx.getDate()+1);const md=mc(t.mod);
+    ev('task-'+t.id,['DTSTART;VALUE=DATE:'+dt(t.due),'DTEND;VALUE=DATE:'+dt(iso(nx)),'SUMMARY:'+e('Due: '+t.title+(md?' ('+md+')':'')),'DESCRIPTION:'+e([(num(t.weight)!=null?t.weight+'% of the module':''),t.brief||''].filter(Boolean).join('\n')),'TRANSP:TRANSPARENT',
+      ...al(R>1?`-P${R-1}DT15H`:'-PT15H',`${t.title} is due ${R===1?'tomorrow':'in '+R+' days'}`),...al('PT9H',`${t.title} is due today`)])}
+  if(o.ex!==false)for(const x of S.exams)if(x.date&&num(x.grade)==null){const md=mc(x.mod),sum='SUMMARY:'+e('Exam: '+x.title+(md?' ('+md+')':''));
+    if(x.time){const [h,mi]=x.time.split(':').map(Number),en=pad(Math.min(23,h+2))+':'+pad(mi||0);ev('exam-'+x.id,['DTSTART:'+dt(x.date)+'T'+tm(x.time),'DTEND:'+dt(x.date)+'T'+tm(en),sum,x.room?'LOCATION:'+e(x.room):'',...al(`-P${R}D`,`${x.title} exam in ${R} ${R===1?'day':'days'}`),...al('-PT2H',`${x.title} exam in 2 hours`)].filter(Boolean))}
+    else{const nx=pdate(x.date);nx.setDate(nx.getDate()+1);ev('exam-'+x.id,['DTSTART;VALUE=DATE:'+dt(x.date),'DTEND;VALUE=DATE:'+dt(iso(nx)),sum,x.room?'LOCATION:'+e(x.room):'',...al(R>1?`-P${R-1}DT15H`:'-PT15H',`${x.title} exam ${R===1?'tomorrow':'in '+R+' days'}`)].filter(Boolean))}}
+  if(o.cl!==false){const mon=today();mon.setDate(mon.getDate()-(dow(mon)-1));for(const c of S.classes){if(!c.day||!c.start||!c.end)continue;let d=new Date(mon);d.setDate(mon.getDate()+(+c.day-1));
+    if(c.from){const f=pdate(c.from);while(d<f)d.setDate(d.getDate()+7)}const ds=dt(iso(d)),m=modOf(c.mod);
+    ev('class-'+c.id,['DTSTART:'+ds+'T'+tm(c.start),'DTEND:'+ds+'T'+tm(c.end),'RRULE:FREQ=WEEKLY'+(c.until?';UNTIL='+dt(c.until)+'T235959':''),'SUMMARY:'+e(c.type+': '+(m?m.code||m.name:'Class')),c.room?'LOCATION:'+e(c.room):'',m&&m.name?'DESCRIPTION:'+e(m.name):''].filter(Boolean))}}
+  L.push('END:VCALENDAR');
+  return L.map(l=>{let out='',u=l;while(new TextEncoder().encode(u).length>73){let k=73;while(new TextEncoder().encode(u.slice(0,k)).length>73)k--;out+=u.slice(0,k)+'\r\n ';u=u.slice(k)}return out+u}).join('\r\n')+'\r\n'}
+const calUrl=()=>SY.token&&SY.gist&&SY.login?`gist.githubusercontent.com/${SY.login}/${SY.gist}/raw/study-desk.ics`:'';
+function openCal(){$('#mfields').oninput=null;editing={kind:'cal'};const o=S.cal,u=calUrl();$('#mtitle').textContent='Add to calendar';$('#msave').textContent='Download calendar file';
+  if(u){SY.dirty=true;syPush()}
+  const n={dl:S.tasks.filter(t=>t.status!=='done'&&t.due).length,ex:S.exams.filter(x=>x.date&&num(x.grade)==null).length,cl:S.classes.length};
+  $('#mfields').innerHTML=`<p class="wide note-s" style="margin:0">Puts your deadlines, exams and classes into your iPhone, Mac or Google calendar, with reminders so nothing sneaks up on you.</p>
+  <div class="wide calopt">${[['dl','Assignment deadlines',n.dl],['ex','Exams',n.ex],['cl','Weekly classes from your timetable',n.cl]].map(([k,l,c])=>`<label class="ckl"><input type="checkbox" class="chk" name="${k}"${o[k]!==false?' checked':''}><span>${l} <span class="note-s">(${c})</span></span></label>`).join('')}</div>
+  <label class="fld wide"><span>Remind me about deadlines and exams</span><select name="rem">${[[1,'1 day before'],[2,'2 days before'],[3,'3 days before'],[7,'1 week before']].map(([v,l])=>`<option value="${v}"${+o.rem===v?' selected':''}>${l}</option>`).join('')}</select></label>
+  ${u?`<div class="wide synbox on"><h3>Best option: subscribe</h3><p class="note-s" style="margin:4px 0 8px">Because sync is on, your calendar can update itself whenever you add or change a deadline. Do this once on each device.</p>
+    <div class="gtools"><a class="btn sm pri" href="webcal://${esc(u)}">Subscribe in Calendar</a><button type="button" class="btn sm" data-act="calcopy">Copy link</button></div>
+    <p class="note-s" style="margin:8px 0 0">iPhone and Mac: tap Subscribe, then Subscribe again. Android: in Google Calendar on a computer, choose Other calendars, then From URL, and paste the link.</p></div>`
+   :`<p class="wide note-s" style="margin:0">Tap <b>Download calendar file</b>, then open it and choose <b>Add All</b>. If you add more deadlines later, download it again. ${inClaude?'':'Tip: turn on sync (the arrow at the top) and you can subscribe instead, so your calendar updates by itself.'}</p>`}`;
+  $('#modal').hidden=false}
+function calDownload(){const txt=icsText(S.cal);try{const u=URL.createObjectURL(new Blob([txt],{type:'text/calendar;charset=utf-8'})),l=document.createElement('a');l.href=u;l.download='study-desk.ics';document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),8000);toast(inClaude?'Calendar files can’t download inside Claude. This works in the app on your Home Screen':'Calendar file ready. Open it and choose Add All')}catch(e){toast('Couldn’t make the calendar file here')}}
+
+/* degree settings */
+function openDegree(){editing={kind:'degree'};const D=S.degree;$('#mtitle').textContent='Degree settings';$('#msave').textContent='Save';
+  $('#mfields').innerHTML=`<label class="fld"><span>Year you’re in now</span><select name="cur">${[1,2,3,4].map(y=>`<option value="${y}"${+D.cur===y?' selected':''}>Year ${y}</option>`).join('')}</select></label>
+  <label class="fld"><span>Degree result you’re aiming for</span><select name="target">${CLASSES.map(([v,n])=>`<option value="${v}"${+D.target===v?' selected':''}>${n} (${v}%+)</option>`).join('')}</select></label>
+  <div class="wide"><p class="note-s" style="margin:0 0 8px">How much each year counts towards your final degree. Check your course handbook. Many UK degrees use Year 1 = 0%, Year 2 = 40%, Year 3 = 60%.</p>
+  <div class="yrtab"><span></span><span class="note-s">Counts towards degree %</span><span class="note-s">Final year average, if you already know it (optional)</span>
+  ${[1,2,3,4].map(y=>`<b>Year ${y}</b><input name="w${y}" type="number" min="0" max="100" step="any" inputmode="decimal" value="${esc(D.w[y]??0)}" aria-label="Year ${y} counts percent"><input name="m${y}" type="number" min="0" max="100" step="any" inputmode="decimal" placeholder="Uses your modules" value="${esc(D.manual?.[y]??'')}" aria-label="Year ${y} known average">`).join('')}</div>
+  <p class="note-s" style="margin:8px 0 0" id="wsum"></p></div>
+  <p class="wide note-s" style="margin:0">To put a module in a year, edit the module and choose its Year of study. Modules without one count as the year you’re in now.</p>`;
+  const upd=()=>{if(!$('#wsum'))return;const t=[1,2,3,4].reduce((a,y)=>a+(+$('#mform').elements['w'+y].value||0),0);$('#wsum').textContent=`Adds up to ${t}%${t===100?'':' (it’s usually 100%)'}`};upd();$('#mfields').oninput=upd;
+  $('#modal').hidden=false}
 function overall(){let s=0,c=0;for(const m of S.modules){const st=stats(m),cr=num(m.credits)||0;if(st.cur!=null&&cr){s+=st.cur*cr;c+=cr}}return c?s/c:null}
 function agenda(){return [...S.tasks.filter(t=>t.status!=='done'&&t.due).map(t=>({k:'task',id:t.id,title:t.title,mod:t.mod,date:t.due,meta:`${num(t.weight)??0}% · ${STATUS[t.status]||''}`})),
   ...S.exams.filter(e=>num(e.grade)==null&&e.date&&until(e.date)>=0).map(e=>({k:'exam',id:e.id,title:e.title,mod:e.mod,date:e.date,meta:['Exam',e.time,e.room].filter(Boolean).join(' · ')}))].sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0)}
@@ -489,16 +610,16 @@ const weekStart=()=>{const d=today();d.setDate(d.getDate()-((d.getDay()+6)%7));r
 const urg=n=>n<0?'late':n<=3?'soon':'';
 
 function renderOverview(){
-  const h=new Date().getHours();
+  const h=new Date().getHours();renderToday();
   $('#sample').innerHTML=S.sample?`<div class="glass banner"><span>You’re looking at sample modules and deadlines. Edit them, or clear everything and add your own.</span><button class="btn sm" data-act="fresh">Start fresh</button></div>`:'';
   const ag=agenda(),nx=ag.find(x=>until(x.date)>=0),od=ag.filter(x=>until(x.date)<0).length;
   const greet=(h<12?'Good morning':h<18?'Good afternoon':'Good evening')+' · '+new Date().toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long'});
   if(nx){const n=until(nx.date);$('#next').innerHTML=`<div class="lab">${esc(greet)}</div><div class="lab" style="margin-top:14px">Next up</div><div class="count">${n===0?'Today':n}${n?`<small>${n===1?'day':'days'}</small>`:''}</div><h2>${esc(nx.title)}</h2><p class="sub">${tag(nx.mod)} &nbsp;${esc(fmt(nx.date))} · ${esc(nx.meta)}</p>${od?`<p class="late" style="margin:8px 0 0;font-weight:700">${od} overdue ${od>1?'items':'item'}</p>`:''}`}
   else $('#next').innerHTML=`<div class="lab">${esc(greet)}</div><div class="count" style="font-size:48px">All clear</div><p class="sub">No upcoming deadlines. Add assignments and exams to see a countdown.</p>`;
-  const ov=overall(),wk=ag.filter(x=>x.k==='task'&&until(x.date)>=0&&until(x.date)<7).length;
+  const dg=degree(),ov=dg.proj!=null?dg.proj:overall(),ovl=dg.proj!=null?'Degree average':'Average so far',wk=ag.filter(x=>x.k==='task'&&until(x.date)>=0&&until(x.date)<7).length;
   const ne=S.exams.filter(e=>e.date&&until(e.date)>=0).sort((a,b)=>a.date<b.date?-1:1)[0];
   const mins=S.sessions.filter(s=>s.at>=weekStart()).reduce((a,s)=>a+s.min,0);
-  $('#kpis').innerHTML=[[pct(ov),ov==null?'Average so far':'Average so far · '+cls(ov)],[wk,'Assignments due in 7 days'],[ne?until(ne.date)+' days':'–',ne?'Until '+ne.title:'No exams booked'],[Math.floor(mins/60)+'h '+pad(mins%60)+'m','Focused this week']].map(([b,s])=>`<div class="kpi"><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join('');
+  $('#kpis').innerHTML=[[pct(ov),ov==null?ovl:ovl+' · '+cls(ov)],[wk,'Assignments due in 7 days'],[ne?until(ne.date)+' days':'–',ne?'Until '+ne.title:'No exams booked'],[Math.floor(mins/60)+'h '+pad(mins%60)+'m','Focused this week']].map(([b,s])=>`<div class="kpi"><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join('');
   let st='';for(let i=0;i<14;i++){const d=plus(i),dt=pdate(d),items=ag.filter(x=>x.date===d);
     st+=`<div class="day${i===0?' now':''}${dt.getDay()%6===0?' we':''}"><header><span>${dt.toLocaleDateString(undefined,{weekday:'short'})}</span><b>${dt.getDate()}</b></header>${items.map(x=>`<button class="pill${x.k==='exam'?' ex':''}" style="border-color:${col(modOf(x.mod))}" data-act="edit" data-kind="${x.k}" data-id="${esc(x.id)}" title="${esc(x.title)}">${x.k==='exam'?'Exam: ':''}${esc(x.title)}</button>`).join('')}</div>`}
   $('#strip').innerHTML=st;
@@ -723,19 +844,22 @@ function renderFormulas(){const q=$('#fq').value.toLowerCase().trim(),cur=curFx(
   $('#flist').innerHTML=FG.map(([g,items])=>{const it=items.filter(x=>!q||(g+' '+x.n+' '+x.e).toLowerCase().includes(q));return it.length?`<div class="card"><h2>${g}</h2><div class="fgrid">${it.map(x=>`<button class="f" data-act="fpick" data-id="${x.id}" aria-pressed="${x.id===cur}"><b>${x.n}</b><code>${x.e}</code><span>${x.id===cur?'In the calculator':'Tap to calculate'}</span></button>`).join('')}</div></div>`:''}).join('')||'<p class="empty">No formula matches that search.</p>'}
 
 /* forms */
-const FORMS={module:{coll:'modules',label:'module',def:()=>({code:'',name:'',credits:20,lecturer:'',target:70,color:COLORS[S.modules.length%COLORS.length]}),f:[['name','Module name','text',1,1],['code','Code','text'],['credits','Credits','number'],['lecturer','Lecturer','text'],['target','Target mark %','number'],['color','Colour','color',0,1]]},
+const SELS={ctype:['Lecture','Seminar','Tutorial','Workshop','Lab','Other'].map(x=>[x,x]),daysel:DAYS.map((d,i)=>[i+1,d]),yearsel:[1,2,3,4].map(y=>[y,'Year '+y])};
+const FORMS={module:{coll:'modules',label:'module',def:()=>({code:'',name:'',credits:20,year:S.degree.cur||1,lecturer:'',target:70,color:COLORS[S.modules.length%COLORS.length]}),f:[['name','Module name','text',1,1],['code','Code','text'],['credits','Credits','number'],['year','Year of study','yearsel'],['target','Target mark %','number'],['lecturer','Lecturer','text',0,1],['color','Colour','color',0,1]]},
 task:{coll:'tasks',label:'assignment',def:()=>({title:'',mod:$('#tmodf').value||S.modules[0]?.id||'',due:plus(7),weight:'',status:'todo',grade:'',brief:'',feedback:''}),f:[['mod','Module','mod',0,1],['title','Assignment title','text',1,1],['due','Due date','date',1],['weight','Weight % of module','number'],['status','Status','status'],['grade','Grade once marked: a % (80) or a score (80/100)','grade',0,1],['brief','Brief: word limit, format, where to submit','textarea',0,1],['steps','Add the standard step checklist (brief, research, plan, draft, check, proofread, submit)','check',0,1]]},
+class:{coll:'classes',label:'class',def:()=>{const w=dow(today());return {mod:S.modules[0]?.id||'',type:'Lecture',day:w>5?1:w,start:'10:00',end:'11:00',room:'',from:'',until:''}},f:[['mod','Module','mod',0,1],['type','Type','ctype'],['day','Day','daysel'],['start','Starts','time',1],['end','Ends','time',1],['room','Room or online link','text',0,1],['from','First week (optional)','date'],['until','Last week (optional)','date']]},
 folder:{coll:'folders',label:'folder',def:()=>({name:'',parent:curF,mod:''}),f:[['name','Folder name','text',1,1],['mod','Linked module (colours the folder)','mod',0,1]]},
 exam:{coll:'exams',label:'exam',def:()=>({title:'',mod:S.modules[0]?.id||'',date:plus(30),time:'09:30',room:'',weight:'',grade:'',prep:0}),f:[['mod','Module','mod',0,1],['title','Exam','text',1,1],['date','Date','date',1],['time','Start time','time'],['room','Location','text'],['weight','Weight % of module','number'],['grade','Result once released: a % (80) or a score (80/100)','grade',0,1]]}};
 let editing=null;
-function openForm(kind,id){const C=FORMS[kind],it=id?S[C.coll].find(x=>x.id===id):C.def();if(!it)return;editing={kind,id};
+function openForm(kind,id){$('#mfields').oninput=null;const C=FORMS[kind],it=id?S[C.coll].find(x=>x.id===id):C.def();if(!it)return;editing={kind,id};
   $('#mtitle').textContent=(id?'Edit ':'Add ')+C.label;$('#msave').textContent='Save';
   $('#mfields').innerHTML=C.f.map(([k,l,t,req,wide])=>{const v=it[k]??'';let inp;
     if(t==='check')return id?'':`<label class="ckl wide"><input type="checkbox" class="chk" name="${k}" checked><span>${l}</span></label>`;
     if(t==='textarea')return `<label class="fld wide"><span>${l}</span><textarea name="${k}" rows="3">${esc(v)}</textarea></label>`;
-    if(t==='mod')return `<label class="fld wide"><span>${l}</span><select name="${k}">${S.modules.map(m=>`<option value="${esc(m.id)}"${m.id===v?' selected':''}>${esc((m.code?m.code+' · ':'')+m.name)}</option>`).join('')}<option value=""${!v||!modOf(v)?' selected':''}>No module</option></select></label>${kind!=='folder'?'<p class="hint" id="mhint"></p>':''}`;
+    if(t==='mod')return `<label class="fld wide"><span>${l}</span><select name="${k}">${S.modules.map(m=>`<option value="${esc(m.id)}"${m.id===v?' selected':''}>${esc((m.code?m.code+' · ':'')+m.name)}</option>`).join('')}<option value=""${!v||!modOf(v)?' selected':''}>No module</option></select></label>${kind==='task'||kind==='exam'?'<p class="hint" id="mhint"></p>':''}`;
     else if(t==='status')inp=`<select name="${k}">${Object.entries(STATUS).map(([a,b])=>`<option value="${a}"${v===a?' selected':''}>${b}</option>`).join('')}</select>`;
     else if(t==='color')return `<div class="fld wide"><span>${l}</span><div class="sw">${COLORS.map(c=>`<label><input type="radio" name="color" value="${c}"${v===c?' checked':''} aria-label="Colour ${c}"><i style="background:${c}"></i></label>`).join('')}</div></div>`;
+    else if(SELS[t])inp=`<select name="${k}">${SELS[t].map(([a,b])=>`<option value="${a}"${String(v)===String(a)?' selected':''}>${b}</option>`).join('')}</select>`;
     else if(t==='grade')inp=`<input name="${k}" inputmode="decimal" placeholder="e.g. 80/100 or 72" value="${esc(it.score||v)}">`;
     else inp=`<input name="${k}" type="${t}" value="${esc(v)}"${req?' required':''}${t==='number'?' step="any" inputmode="decimal"':''}>`;
     return `<label class="fld${wide?' wide':''}"><span>${l}</span>${inp}</label>`}).join('');
@@ -745,12 +869,12 @@ const inClaude=typeof claude!=='undefined';
 const getTheme=()=>{try{return JSON.parse(localStorage.getItem('studydesk.theme'))||{}}catch(e){return {}}};
 function setTheme(ch){const t={...getTheme(),...ch};try{localStorage.setItem('studydesk.theme',JSON.stringify(t))}catch(e){}applyTheme();if(editing&&editing.kind==='theme')openTheme()}
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',applyTheme);
-function openTheme(){editing={kind:'theme'};const t=getTheme(),cur=t.pal||'teal',mode=t.mode||'auto';$('#mtitle').textContent='Colour theme';$('#msave').textContent='Done';
+function openTheme(){$('#mfields').oninput=null;editing={kind:'theme'};const t=getTheme(),cur=t.pal||'teal',mode=t.mode||'auto';$('#mtitle').textContent='Colour theme';$('#msave').textContent='Done';
   $('#mfields').innerHTML=`<div class="wide"><h3 style="margin-bottom:10px">Colour</h3><div class="pals">${PALS.map(p=>`<button type="button" class="pal" data-act="pal" data-id="${p.id}" aria-pressed="${p.id===cur}"><i style="background:linear-gradient(140deg,${p.a},${p.b})"></i>${esc(p.name)}</button>`).join('')}</div></div>
   <div class="wide"><h3 style="margin:6px 0 10px">Light or dark</h3><div class="modes">${[['auto','Match my device'],['light','Light'],['dark','Dark']].map(([k,l])=>`<button type="button" class="btn sm" data-act="tmodeset" data-m="${k}" aria-pressed="${k===mode}">${l}</button>`).join('')}</div></div>
   <p class="wide note-s" style="margin:0">Your theme is saved on this device, so your phone and Mac can each have their own.</p>`;
   $('#modal').hidden=false}
-function openBackup(){editing={kind:'backup'};$('#mtitle').textContent='Sync and backup';$('#msave').textContent='Restore backup';
+function openBackup(){$('#mfields').oninput=null;editing={kind:'backup'};$('#mtitle').textContent='Sync and backup';$('#msave').textContent='Restore backup';
   const n=[S.modules.length+' modules',S.tasks.length+' assignments',S.exams.length+' exams',S.notes.length+' documents'].join(', ');
   const tokUrl='https://github.com/settings/tokens/new?scopes=gist&description=Study%20Desk%20sync';
   const sync=inClaude?`<div class="wide synbox"><h3>Sync between devices</h3><p class="note-s" style="margin:4px 0 0">Sync works in the GitHub version of Study Desk, not inside Claude.</p></div>`
@@ -768,6 +892,9 @@ function openBackup(){editing={kind:'backup'};$('#mtitle').textContent='Sync and
 const backupText=()=>JSON.stringify({app:'study-desk',saved:new Date().toISOString(),data:S});
 $('#mform').addEventListener('submit',ev=>{ev.preventDefault();if(!editing)return;
   if(editing.kind==='theme'){closeForm();return}
+  if(editing.kind==='cal'){const fd=new FormData(ev.target);S.cal={dl:fd.get('dl')==='on',ex:fd.get('ex')==='on',cl:fd.get('cl')==='on',rem:+fd.get('rem')||2};save();calDownload();return}
+  if(editing.kind==='degree'){const fd=new FormData(ev.target),w={},m={};for(const y of [1,2,3,4]){w[y]=Math.max(0,+fd.get('w'+y)||0);const mv=String(fd.get('m'+y)||'').trim();if(mv!==''&&!isNaN(+mv))m[y]=+mv}
+    S.degree={cur:+fd.get('cur')||1,target:+fd.get('target')||70,w,manual:m};save();closeForm();renderAll();toast('Degree settings saved');return}
   if(editing.kind==='backup'){let d;try{d=JSON.parse($('#brest').value.trim());if(d&&d.data)d=d.data}catch(e){d=null}
     if(!d||typeof d!=='object'||!Array.isArray(d.modules)){toast('That doesn’t look like a Study Desk backup');return}
     const old=S;S=JSON.parse(JSON.stringify(d));S.updated=Date.now();fix();cur=null;curF='';save();closeForm();renderAll();
@@ -775,7 +902,9 @@ $('#mform').addEventListener('submit',ev=>{ev.preventDefault();if(!editing)retur
 
   if(editing.kind==='modfolders'){for(const id of new FormData(ev.target).getAll('m')){const m=modOf(id);if(m&&!kids(curF).some(k=>k.mod===id))S.folders.push({id:nid(),name:`${m.code} ${m.name}`.trim(),parent:curF,mod:id})}save();closeForm();renderAll();return}
   const C=FORMS[editing.kind],fd=new FormData(ev.target),o={};
-  for(const [k,l,t,req] of C.f){if(t==='check'){if(!editing.id)o[k]=fd.get(k)==='on';continue}let v=fd.get(k)??'';v=String(v).trim();if(t==='grade'){const g=parseGrade(v);if(v&&g.grade===''){const el=ev.target.elements[k];el.focus();el.setCustomValidity('Use a % like 72 or a score like 80/100');el.reportValidity();el.setCustomValidity('');return}Object.assign(o,g);continue}if(req&&!v){const el=ev.target.elements[k];el.focus();el.setCustomValidity('Required');el.reportValidity();el.setCustomValidity('');return}o[k]=t==='number'&&v!==''?+v:v}
+  for(const [k,l,t,req] of C.f){if(t==='check'){if(!editing.id)o[k]=fd.get(k)==='on';continue}let v=fd.get(k)??'';v=String(v).trim();if(t==='grade'){const g=parseGrade(v);if(v&&g.grade===''){const el=ev.target.elements[k];el.focus();el.setCustomValidity('Use a % like 72 or a score like 80/100');el.reportValidity();el.setCustomValidity('');return}Object.assign(o,g);continue}if(req&&!v){const el=ev.target.elements[k];el.focus();el.setCustomValidity('Required');el.reportValidity();el.setCustomValidity('');return}o[k]=(t==='number'||(SELS[t]&&/^\d+$/.test(v)))&&v!==''?+v:v}
+  if(editing.kind==='class'&&o.end<=o.start){const el=ev.target.elements.end;el.focus();el.setCustomValidity('The end time needs to be after the start time');el.reportValidity();el.setCustomValidity('');return}
+  if(editing.kind==='class'&&o.from&&o.until&&o.until<o.from){const el=ev.target.elements.until;el.focus();el.setCustomValidity('The last week needs to be after the first week');el.reportValidity();el.setCustomValidity('');return}
   if(editing.kind==='task'){if(o.grade!==''&&o.status!=='done')o.status='done';if('steps' in o)o.steps=o.steps?mkSteps(o.status==='done'?7:0):[]}
   const arr=S[C.coll];if(editing.id)Object.assign(arr.find(x=>x.id===editing.id),o);else arr.push({...C.def(),...o,id:nid()});
   save();closeForm();renderAll();toast(editing?'Saved':'Saved')});
@@ -845,6 +974,13 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-act]');i
   else if(a==='creset'){delete CS.vals[CS.id];renderCalc()}
   else if(a==='ccopy'){if(!lastCopy)return;try{navigator.clipboard.writeText(lastCopy).then(()=>toast('Working copied. Paste it into a document in Files.'),()=>toast('Copy isn’t available here'))}catch(e){toast('Copy isn’t available here')}}
   else if(a==='backup')openBackup();
+  else if(a==='cal')openCal();
+  else if(a==='degset')openDegree();
+  else if(a==='calcopy'){const u='https://'+calUrl();try{navigator.clipboard.writeText(u).then(()=>toast('Calendar link copied'),()=>toast(u))}catch(e){toast(u)}}
+  else if(a==='cdoc'){const c=S.classes.find(x=>x.id===id);if(!c)return;const d=iso(today()),m=modOf(c.mod);let n=S.notes.find(x=>x.cls===c.id&&x.date===d);
+    if(!n){const fo=S.folders.filter(f=>f.mod&&f.mod===c.mod)[0],kind=/Seminar|Tutorial|Workshop|Lab/.test(c.type)?'seminar':'lecture';
+      n={id:nid(),folder:fo?fo.id:'',mod:c.mod||'',kind,date:d,cls:c.id,title:`${c.type}: ${new Date().toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'})}${m?' · '+(m.code||m.name):''}`,body:'',updated:Date.now()};S.notes.push(n);save()}
+    cur=n.id;curF=n.folder||'';$('#nq').value='';$('#fmain').dataset.id='';location.hash='files';renderFiles()}
   else if(a==='theme')openTheme();
   else if(a==='pal')setTheme({pal:b.dataset.id});
   else if(a==='tmodeset')setTheme({mode:b.dataset.m});
@@ -881,13 +1017,14 @@ $('#todoForm').addEventListener('submit',ev=>{ev.preventDefault();const v=$('#to
 $('#modal').addEventListener('click',ev=>{if(ev.target.id==='modal')closeForm()});
 document.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&ev.target.id==='stok'){ev.preventDefault();syConnect(ev.target.value);return}if(ev.key==='Enter'&&ev.target.id==='fq'){const b=$('#flist button.f');if(b)pickFx(b.dataset.id,true)}if(ev.key==='Escape'&&!$('#modal').hidden)closeForm()});
 
-const VIEWS=['overview','modules','assignments','exams','files','formulas'];
+const VIEWS=['overview','timetable','modules','assignments','exams','files','formulas'];
 function route(){let h=location.hash.slice(1);if(h==='notes')h='files';const v=VIEWS.includes(h)?h:'overview';$$('[data-view]').forEach(s=>s.hidden=s.dataset.view!==v);$$('.nav a').forEach(a=>a.setAttribute('aria-current',a.getAttribute('href')==='#'+v?'page':'false'));window.scrollTo(0,0)}
 window.addEventListener('hashchange',route);
-function renderAll(){$('#fmain').dataset.id='';renderOverview();renderModules();renderTasks();renderExams();renderFiles()}
+function renderAll(){$('#fmain').dataset.id='';renderOverview();renderTimetable();renderDegree();renderModules();renderTasks();renderExams();renderFiles()}
 if(!inClaude&&'serviceWorker' in navigator&&location.protocol==='https:'){try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}}
 renderAll();renderCalc();drawT();
 if(!inClaude){syShow();syPull();window.addEventListener('focus',()=>syPull());document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')syPull();else if(SY.dirty)syPush()});window.addEventListener('online',()=>syPull());setInterval(()=>{if(document.visibilityState==='visible')syPull()},60000)}
+setInterval(()=>{if(document.visibilityState==='visible'){renderToday();if(location.hash==='#timetable')renderTimetable()}},60000);
 $('#md').value=iso(today());$('#md').max=iso(today());if(SW.start||SW.acc)swMode();route();
 }
 </script>

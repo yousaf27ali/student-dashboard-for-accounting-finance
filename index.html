@@ -11,6 +11,9 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Study Desk">
 <meta name="theme-color" content="#051316">
+<script>var PALS=[{"id": "teal", "name": "Lagoon", "a": "#2dd4bf", "b": "#1d4e89", "dark": "#051316", "light": "#d4ece8"}, {"id": "ocean", "name": "Ocean", "a": "#60a5fa", "b": "#0e5a74", "dark": "#050d1c", "light": "#d6e6f7"}, {"id": "violet", "name": "Amethyst", "a": "#a78bfa", "b": "#86198f", "dark": "#0d0618", "light": "#e6dcf7"}, {"id": "rose", "name": "Rose", "a": "#fb7185", "b": "#831843", "dark": "#17060c", "light": "#f7dde4"}, {"id": "sunset", "name": "Sunset", "a": "#fb923c", "b": "#9d174d", "dark": "#170a04", "light": "#f9e3d2"}, {"id": "forest", "name": "Forest", "a": "#4ade80", "b": "#3f6212", "dark": "#04120a", "light": "#dcefdc"}, {"id": "gold", "name": "Honey", "a": "#facc15", "b": "#9a3412", "dark": "#131005", "light": "#f5ecd2"}, {"id": "mono", "name": "Graphite", "a": "#cbd5e1", "b": "#1e293b", "dark": "#0b0c0f", "light": "#e4e6ea"}];function applyTheme(){var t={};try{t=JSON.parse(localStorage.getItem('studydesk.theme'))||{}}catch(e){}var r=document.documentElement,p=PALS.find(function(x){return x.id===t.pal})||PALS[0];
+if(p.id==='teal')r.removeAttribute('data-pal');else r.dataset.pal=p.id;if(t.mode==='light'||t.mode==='dark')r.dataset.theme=t.mode;else r.removeAttribute('data-theme');
+var dk=t.mode==='dark'||(t.mode!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches),m=document.querySelector('meta[name=theme-color]');if(m)m.content=dk?p.dark:p.light}applyTheme();</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Sora:wght@500;600;700&display=swap" rel="stylesheet">
@@ -27,6 +30,18 @@
 --acc:light-dark(#0d766c,#2dd4bf);--accInk:light-dark(#fff,#042521);--coral:light-dark(#d6294f,#fb7185);--ok:light-dark(#13803c,#4ade80);--gold:light-dark(#a95f06,#fbbf24);
 --sh:light-dark(0 12px 32px rgba(20,70,70,.12),0 14px 40px rgba(0,0,0,.38));
 --b1:light-dark(#5eead4,#0f766e);--b2:light-dark(#93c5fd,#1d4e89);--b3:light-dark(#fda4af,#9f1239)}
+:root[data-pal=ocean]{--bg:light-dark(#d6e6f7,#050d1c);--acc:light-dark(#1d5fc4,#60a5fa);--accInk:light-dark(#fff,#041530);--b1:light-dark(#93c5fd,#1e3a8a);--b2:light-dark(#a5f3fc,#0e5a74);--b3:light-dark(#c4b5fd,#3b2a8a)}
+:root[data-pal=violet]{--bg:light-dark(#e6dcf7,#0d0618);--acc:light-dark(#6d3fd1,#a78bfa);--accInk:light-dark(#fff,#1a0b38);--b1:light-dark(#c4b5fd,#4c1d95);--b2:light-dark(#f0abfc,#86198f);--b3:light-dark(#93c5fd,#1e3a8a)}
+:root[data-pal=rose]{--bg:light-dark(#f7dde4,#17060c);--acc:light-dark(#c0264f,#fb7185);--accInk:light-dark(#fff,#3a0612);--b1:light-dark(#fda4af,#9f1239);--b2:light-dark(#f9a8d4,#831843);--b3:light-dark(#fcd34d,#7c3a07)}
+:root[data-pal=sunset]{--bg:light-dark(#f9e3d2,#170a04);--acc:light-dark(#c2410c,#fb923c);--accInk:light-dark(#fff,#381404);--b1:light-dark(#fdba74,#9a3412);--b2:light-dark(#f9a8d4,#9d174d);--b3:light-dark(#fde68a,#854d0e)}
+:root[data-pal=forest]{--bg:light-dark(#dcefdc,#04120a);--acc:light-dark(#15803d,#4ade80);--accInk:light-dark(#fff,#03250f);--b1:light-dark(#86efac,#14532d);--b2:light-dark(#d9f99d,#3f6212);--b3:light-dark(#99f6e4,#115e59)}
+:root[data-pal=gold]{--bg:light-dark(#f5ecd2,#131005);--acc:light-dark(#a16207,#facc15);--accInk:light-dark(#fff,#2e2402);--b1:light-dark(#fde68a,#854d0e);--b2:light-dark(#fdba74,#9a3412);--b3:light-dark(#bef264,#3f6212)}
+:root[data-pal=mono]{--bg:light-dark(#e4e6ea,#0b0c0f);--acc:light-dark(#334155,#cbd5e1);--accInk:light-dark(#fff,#0f172a);--b1:light-dark(#cbd5e1,#334155);--b2:light-dark(#e2e8f0,#1e293b);--b3:light-dark(#94a3b8,#475569)}
+.pals{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px}
+.pal{display:grid;gap:8px;justify-items:center;padding:10px 6px;border-radius:14px;border:1px solid var(--line);background:var(--glass2);cursor:pointer;min-height:44px;font-size:13px;font-weight:600}
+.pal i{width:46px;height:46px;border-radius:50%;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 2px 8px rgba(0,0,0,.18)}
+.pal[aria-pressed=true]{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}
+.modes{display:flex;gap:6px;flex-wrap:wrap}.modes .btn[aria-pressed=true]{background:var(--acc);color:var(--accInk);border-color:transparent}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
@@ -242,7 +257,7 @@ table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-bl
   <div class="nav">
     <a href="#overview">Overview</a><a href="#modules">Modules</a><a href="#assignments">Assignments</a><a href="#exams">Exams</a><a href="#files">Files</a><a href="#formulas">Formulas</a>
   </div>
-  <span class="sync" id="sync">Saved on this device</span><button class="ico" data-act="backup" aria-label="Backup and restore" title="Backup and restore"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 17v3h16v-3"/></svg></button>
+  <span class="sync" id="sync">Saved on this device</span><button class="ico" data-act="theme" aria-label="Colour theme" title="Colour theme"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.6-.9 1.2-1.8-.5-1-.1-2.2 1.2-2.2H17a4 4 0 0 0 4-4c0-5-4-10-9-10z"/><circle cx="7.5" cy="11" r="1.2"/><circle cx="10.5" cy="7" r="1.2"/><circle cx="15.5" cy="7.5" r="1.2"/></svg></button><button class="ico" data-act="backup" aria-label="Backup and restore" title="Backup and restore"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 17v3h16v-3"/></svg></button>
 </nav>
 <main>
 <section data-view="overview">
@@ -725,6 +740,14 @@ function openForm(kind,id){const C=FORMS[kind],it=id?S[C.coll].find(x=>x.id===id
   $('#modal').hidden=false;weightHint();setTimeout(()=>$('#mfields input,#mfields select')?.focus(),30)}
 const closeForm=()=>{$('#modal').hidden=true;editing=null};
 const inClaude=typeof claude!=='undefined';
+const getTheme=()=>{try{return JSON.parse(localStorage.getItem('studydesk.theme'))||{}}catch(e){return {}}};
+function setTheme(ch){const t={...getTheme(),...ch};try{localStorage.setItem('studydesk.theme',JSON.stringify(t))}catch(e){}applyTheme();if(editing&&editing.kind==='theme')openTheme()}
+matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',applyTheme);
+function openTheme(){editing={kind:'theme'};const t=getTheme(),cur=t.pal||'teal',mode=t.mode||'auto';$('#mtitle').textContent='Colour theme';$('#msave').textContent='Done';
+  $('#mfields').innerHTML=`<div class="wide"><h3 style="margin-bottom:10px">Colour</h3><div class="pals">${PALS.map(p=>`<button type="button" class="pal" data-act="pal" data-id="${p.id}" aria-pressed="${p.id===cur}"><i style="background:linear-gradient(140deg,${p.a},${p.b})"></i>${esc(p.name)}</button>`).join('')}</div></div>
+  <div class="wide"><h3 style="margin:6px 0 10px">Light or dark</h3><div class="modes">${[['auto','Match my device'],['light','Light'],['dark','Dark']].map(([k,l])=>`<button type="button" class="btn sm" data-act="tmodeset" data-m="${k}" aria-pressed="${k===mode}">${l}</button>`).join('')}</div></div>
+  <p class="wide note-s" style="margin:0">Your theme is saved on this device, so your phone and Mac can each have their own.</p>`;
+  $('#modal').hidden=false}
 function openBackup(){editing={kind:'backup'};$('#mtitle').textContent='Sync and backup';$('#msave').textContent='Restore backup';
   const n=[S.modules.length+' modules',S.tasks.length+' assignments',S.exams.length+' exams',S.notes.length+' documents'].join(', ');
   const tokUrl='https://github.com/settings/tokens/new?scopes=gist&description=Study%20Desk%20sync';
@@ -742,6 +765,7 @@ function openBackup(){editing={kind:'backup'};$('#mtitle').textContent='Sync and
   $('#modal').hidden=false}
 const backupText=()=>JSON.stringify({app:'study-desk',saved:new Date().toISOString(),data:S});
 $('#mform').addEventListener('submit',ev=>{ev.preventDefault();if(!editing)return;
+  if(editing.kind==='theme'){closeForm();return}
   if(editing.kind==='backup'){let d;try{d=JSON.parse($('#brest').value.trim());if(d&&d.data)d=d.data}catch(e){d=null}
     if(!d||typeof d!=='object'||!Array.isArray(d.modules)){toast('That doesn’t look like a Study Desk backup');return}
     const old=S;S=JSON.parse(JSON.stringify(d));S.updated=Date.now();fix();cur=null;curF='';save();closeForm();renderAll();
@@ -819,6 +843,9 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-act]');i
   else if(a==='creset'){delete CS.vals[CS.id];renderCalc()}
   else if(a==='ccopy'){if(!lastCopy)return;try{navigator.clipboard.writeText(lastCopy).then(()=>toast('Working copied. Paste it into a document in Files.'),()=>toast('Copy isn’t available here'))}catch(e){toast('Copy isn’t available here')}}
   else if(a==='backup')openBackup();
+  else if(a==='theme')openTheme();
+  else if(a==='pal')setTheme({pal:b.dataset.id});
+  else if(a==='tmodeset')setTheme({mode:b.dataset.m});
   else if(a==='sconn')syConnect($('#stok').value);
   else if(a==='ssync'){if(SY.dirty)syPush().then(()=>openBackup());else syPull(true).then(()=>{openBackup();toast('Up to date')})}
   else if(a==='soff')syOff();

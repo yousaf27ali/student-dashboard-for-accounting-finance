@@ -167,7 +167,7 @@ textarea{resize:vertical;line-height:1.6}
 .yr.cur{border-color:var(--acc)}.yr b{font-variant-numeric:tabular-nums}
 .yrtab{display:grid;grid-template-columns:auto 1fr 1fr;gap:8px 10px;align-items:center}.yrtab input{width:100%}
 .calopt{display:grid;gap:8px}
-.mgrp{grid-column:1/-1;display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:10px 0 -4px;padding-bottom:6px;border-bottom:1px solid var(--line)}.mgrp:first-child{margin-top:0}.mgrp h2{font-size:18px}.mgrp .badge{margin-left:8px}
+.semh{grid-column:1/-1;display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:10px 0 -4px;padding-bottom:6px;border-bottom:1px solid var(--line)}.semh:first-child{margin-top:0}.semh h2{font-size:18px}.semh .badge{margin-left:8px}
 .ttbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:space-between}
 .termtab{display:grid;grid-template-columns:auto 1fr 1fr;gap:8px 10px;align-items:center}.chip.on{border-color:var(--acc);color:var(--acc)}
 @media(max-width:900px){.deg{grid-template-columns:1fr}}
@@ -331,7 +331,7 @@ table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-bl
 <section data-view="assignments" hidden>
   <div class="head"><div><h1>Assignments</h1><p class="sub" id="taskSub"></p></div><div class="tbar"><button class="btn" data-act="cal">Add to calendar</button><button class="btn pri" data-act="add" data-kind="task">+ Add assignment</button></div></div>
   <div class="sumrow" id="tsum"></div>
-  <div class="tbar"><select id="tmodf" aria-label="Filter by module"></select><div class="seg" id="tview"><button data-act="tv" data-v="list" aria-pressed="true">By due date</button><button data-act="tv" data-v="mod" aria-pressed="false">By module</button></div><span class="note-s">Tap an assignment to open its checklist, brief and feedback.</span></div>
+  <div class="tbar"><div class="seg" id="asem"><button data-act="asem" data-s="1" aria-pressed="false">Semester 1</button><button data-act="asem" data-s="2" aria-pressed="false">Semester 2</button><button data-act="asem" data-s="all" aria-pressed="false">Whole year</button></div><select id="tmodf" aria-label="Filter by module"></select><div class="seg" id="tview"><button data-act="tv" data-v="list" aria-pressed="true">By due date</button><button data-act="tv" data-v="mod" aria-pressed="false">By module</button></div><span class="note-s">Tap an assignment to open its checklist, brief and feedback.</span></div>
   <div id="tasks" style="display:grid;gap:10px"></div>
 </section>
 
@@ -433,6 +433,7 @@ if(!Array.isArray(S.folders)){S.folders=[];if(S.sample)sampleFolders()}if(!Array
 for(const k of ['folders','modules','tasks','exams','notes','todos','sessions','classes'])if(!Array.isArray(S[k]))S[k]=[];
 if(!S.degree||typeof S.degree!=='object')S.degree=defDegree();const dd=defDegree();for(const k of ['w','manual'])if(!S.degree[k]||typeof S.degree[k]!=='object')S.degree[k]=dd[k];if(!S.degree.cur)S.degree.cur=1;if(!S.degree.target)S.degree.target=70;
 if(!S.terms||typeof S.terms!=='object'||!S.terms[1]||!S.terms[2])S.terms=guessTerms();
+if(!S.semMig){S.semMig=1;if(!S.sample)for(const m of S.modules)if(m.sem==null||m.sem==='')m.sem=1}
 if(!S.cal||typeof S.cal!=='object')S.cal={dl:true,ex:true,cl:true,rem:2};S.sessions=S.sessions.filter(s=>Date.now()-s.at<90*864e5)}
 let S;try{S=JSON.parse(localStorage.getItem(LS))}catch(e){}
 if(!S||typeof S!=='object'||!S.modules)S=seed();fix();
@@ -560,7 +561,11 @@ function termRanges(c){const cs=classSem(c),t=S.terms||{};const rs=cs===1||cs===
 const activeOn=(c,d)=>termRanges(c).some(r=>(!r.from||d>=r.from)&&(!r.until||d<=r.until));
 const offText=(c,d)=>{const rs=termRanges(c),nx=rs.find(r=>r.from&&d<r.from);return nx?'Starts '+fmt(nx.from):rs.length&&rs.at(-1).until?'Ended '+fmt(rs.at(-1).until):'Not running this week'};
 const fmtS=s=>s?pdate(s).toLocaleDateString(undefined,{day:'numeric',month:'short'}):'';
-let ttSem=null,modView=null;
+let ttSem=null,modView=null,asView=null;
+function viewSem(){const d=iso(today()),t=S.terms||{},a=t[1]||{},b=t[2]||{};
+  if(a.from&&a.until&&d>=a.from&&d<=a.until)return 1;if(b.from&&b.until&&d>=b.from&&d<=b.until)return 2;
+  if(a.until&&b.from&&d>a.until&&d<b.from)return 1;if(b.until&&d>b.until)return 2;return 1}
+const taskInSem=(t,v)=>{if(v==='all')return true;const ms=modSem(modOf(t.mod));return ms==null||ms==='both'||ms===v};
 function openTerms(){editing={kind:'terms'};$('#mfields').oninput=null;const t=S.terms;$('#mtitle').textContent='Semester dates';$('#msave').textContent='Save';
   $('#mfields').innerHTML=`<p class="wide note-s" style="margin:0">When each semester’s teaching starts and ends. Your timetable, today’s classes and calendar use these, so Semester 1 classes stop when Semester 1 ends. Check your uni’s term dates page.</p>
   <div class="wide termtab"><span></span><span class="note-s">First day</span><span class="note-s">Last day</span>${[1,2].map(n=>`<b>Semester ${n}</b><input type="date" name="f${n}" value="${esc(t[n]?.from||'')}" aria-label="Semester ${n} first day" required><input type="date" name="u${n}" value="${esc(t[n]?.until||'')}" aria-label="Semester ${n} last day" required>`).join('')}</div>
@@ -577,7 +582,7 @@ function renderToday(){const el=$('#todayCard');if(!el)return;const d=iso(today(
     if(!body)body=`<p class="empty" style="padding:4px 0">${brk?'Between semesters.':'No classes today.'}${nx?` Next: <b>${esc(nx.dt.toLocaleDateString(undefined,{weekday:'long'}))} ${esc(nx.c.start)}</b>, ${esc(nx.c.type.toLowerCase())} for ${esc(modOf(nx.c.mod)?.code||modOf(nx.c.mod)?.name||'a module')}${nx.n>1?` (${nx.n} classes that day)`:''}.`:''}</p>`}
   const left=tc.filter(c=>c.end>now).length;
   el.innerHTML=`<header><h2>Today’s classes</h2><span style="display:flex;gap:8px;align-items:center"><span class="note-s">${tc.length?(left?left+' still to go':'All done for today'):''}</span><a class="btn sm" href="#timetable">Timetable</a></span></header><div>${body}</div>`}
-function renderTimetable(){if(ttSem==null)ttSem=curSem();const d0=today(),w0=dow(d0),mon0=new Date(d0);mon0.setDate(mon0.getDate()-(w0-1));const now=hm();
+function renderTimetable(){if(ttSem==null)ttSem=viewSem();const d0=today(),w0=dow(d0),mon0=new Date(d0);mon0.setDate(mon0.getDate()-(w0-1));const now=hm();
   $$('#ttsem button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.s===ttSem));
   const T=S.terms[ttSem]||{},td=iso(d0);let mon=new Date(mon0);
   if(T.from&&td<T.from){mon=pdate(T.from);mon.setDate(mon.getDate()-(dow(mon)-1))}else if(T.until&&td>T.until){mon=pdate(T.until);mon.setDate(mon.getDate()-(dow(mon)-1))}
@@ -679,7 +684,7 @@ function renderModules(){
     <div class="mline"><span>Secured so far<br><span class="big" style="color:var(--acc)">${(Math.round(s.gw/10)/10).toLocaleString(undefined,{maximumFractionDigits:1})}%</span><br>of the whole module</span><span style="text-align:right">Average on marked work<br><span class="big" style="color:var(--ink)">${pct(s.cur)}</span><br>${s.w}% assessed · ${open} open ${open===1?'task':'tasks'}</span></div>
     <div class="meter"><i style="width:${Math.min(100,s.w)}%;background:${col(m)}"></i></div>
     <div class="need">${need}</div>${ex?`<div class="mline"><span>Next exam</span><span>${esc(fmt(ex.date))} · ${until(ex.date)} days</span></div>`:''}</article>`};
-  if(modView==null)modView=curSem();$$('#modsem button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===String(modView)));
+  if(modView==null)modView=viewSem();$$('#modsem button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===String(modView)));
   const shown=modView==='all'?S.modules:S.modules.filter(m=>modYear(m)===S.degree.cur&&[modView,'both',null].includes(modSem(m)));
   {let a=0,c=0;for(const m of shown){const st=stats(m),k=num(m.credits)||0;if(st.cur!=null&&k){a+=st.cur*k;c+=k}}const cr2=shown.reduce((t,m)=>t+(num(m.credits)||0),0);
    $('#modSemInfo').textContent=modView==='all'?'Every module, grouped by year and semester':`Year ${S.degree.cur} · ${shown.length} ${shown.length===1?'module':'modules'} · ${cr2} credits${c?` · average ${pct(a/c)} (${cls(a/c)})`:''}${modView===curSem()&&!inBreak()?' · this semester':''}`}
@@ -688,7 +693,7 @@ function renderModules(){
   const keys=Object.keys(groups).sort((a,b)=>{const [ya,sa]=a.split('|'),[yb,sb]=b.split('|'),pa=+ya===cy?0:+ya>cy?1:2,pb=+yb===cy?0:+yb>cy?1:2;return pa-pb||+yb-+ya||order(sa==='none'?null:sa==='both'?'both':+sa)-order(sb==='none'?null:sb==='both'?'both':+sb)});
   $('#mods').innerHTML=keys.map(k=>{const [y,sv]=k.split('|'),sem=sv==='none'?null:sv==='both'?'both':+sv,ms=groups[k];let a=0,c=0;for(const m of ms){const st=stats(m),cr=num(m.credits)||0;if(st.cur!=null&&cr){a+=st.cur*cr;c+=cr}}
     const cr=ms.reduce((t,m)=>t+(num(m.credits)||0),0),now=+y===cy&&(sem===cs||sem==='both');
-    return `<div class="mgrp"><h2>${yrs.size>1?`Year ${esc(y)} · `:''}${esc(semName(sem))}${now&&sem!=='both'?`<span class="badge">${inBreak()?'Up next':'Now'}</span>`:''}</h2><span class="note-s">${ms.length} ${ms.length===1?'module':'modules'} · ${cr} credits${c?` · average ${pct(a/c)} (${cls(a/c)})`:''}${sem==null?' · edit a module to choose its semester':''}</span></div>`+ms.map(card).join('')}).join('')||(S.modules.length?`<div class="glass pad empty">No ${esc(semName(modView))} modules in Year ${S.degree.cur} yet. Add one, or edit a module and choose its semester.</div>`:'<div class="glass pad empty">No modules yet. Add your first one to start tracking.</div>');
+    return `<div class="semh"><h2>${yrs.size>1?`Year ${esc(y)} · `:''}${esc(semName(sem))}${now&&sem!=='both'?`<span class="badge">${inBreak()?'Up next':'Now'}</span>`:''}</h2><span class="note-s">${ms.length} ${ms.length===1?'module':'modules'} · ${cr} credits${c?` · average ${pct(a/c)} (${cls(a/c)})`:''}${sem==null?' · edit a module to choose its semester':''}</span></div>`+ms.map(card).join('')}).join('')||(S.modules.length?`<div class="glass pad empty">No ${esc(semName(modView))} modules in Year ${S.degree.cur} yet. Add one, or edit a module and choose its semester.</div>`:'<div class="glass pad empty">No modules yet. Add your first one to start tracking.</div>');
 }
 let tf='open',tv='list';const openA=new Set();
 const tprog=t=>{const st=t.steps||[];if(st.length)return {d:st.filter(x=>x.done).length,n:st.length,p:st.filter(x=>x.done).length/st.length*100};return {d:0,n:0,p:t.status==='done'?100:t.status==='doing'?50:0}};
@@ -709,15 +714,18 @@ function taskRow(t){const n=t.due?until(t.due):null,g=num(t.grade),pr=tprog(t),m
     <label class="fld"><span>Feedback and what to improve</span><textarea data-tf="feedback" data-id="${esc(t.id)}" rows="3" placeholder="Paste tutor feedback here">${esc(t.feedback||'')}</textarea></label>
     <div class="gtools"><button class="btn sm" data-act="tdoc" data-id="${esc(t.id)}">${S.notes.some(n=>n.task===t.id)?'Open working doc':'Create working doc'}</button><button class="btn sm" data-act="edit" data-kind="task" data-id="${esc(t.id)}">Edit details</button><button class="ico" data-act="del" data-coll="tasks" data-id="${esc(t.id)}" aria-label="Delete assignment">${IC.del}</button></div></div></div></details>`}
 function renderTasks(){
-  const mf=$('#tmodf').value;$('#tmodf').innerHTML=modOpts(mf,'All modules');
-  const pool=S.tasks.filter(t=>!mf||t.mod===mf),cnt=f=>pool.filter(f).length;
+  if(asView==null)asView=viewSem();$$('#asem button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===String(asView)));
+  const semMods=S.modules.filter(m=>asView==='all'||[asView,'both',null].includes(modSem(m)));
+  let mf=$('#tmodf').value;if(mf&&!semMods.some(m=>m.id===mf))mf='';
+  $('#tmodf').innerHTML=`<option value="">${asView==='all'?'All modules':'All '+esc(semName(asView))+' modules'}</option>`+semMods.map(m=>`<option value="${esc(m.id)}"${m.id===mf?' selected':''}>${esc((m.code?m.code+' · ':'')+m.name)}</option>`).join('');
+  const pool=S.tasks.filter(t=>taskInSem(t,asView)&&(!mf||t.mod===mf)),cnt=f=>pool.filter(f).length;
   const gs=pool.map(t=>num(t.grade)).filter(v=>v!=null),avg=gs.length?gs.reduce((a,b)=>a+b,0)/gs.length:null;
   const F={all:()=>true,open:t=>t.status!=='done',todo:t=>(t.status||'todo')==='todo',doing:t=>t.status==='doing',done:t=>t.status==='done',late:isLate};
   $('#tsum').innerHTML=[['open','Still to do','',cnt(F.open)],['todo','Not started','st-todo',cnt(F.todo)],['doing','In progress','st-doing',cnt(F.doing)],['done','Submitted','st-done',cnt(F.done)],['late','Overdue','st-todo',cnt(F.late)]].map(([k,l,c,v])=>`<button class="sum ${c}" data-act="tf" data-f="${k}" aria-pressed="${tf===k}"><b>${v}</b><span>${c?'<i class="sdot" style="width:8px;height:8px;box-shadow:none"></i>':''}${l}</span></button>`).join('');
-  $('#taskSub').textContent=`${S.tasks.length} assignments · ${cnt(F.done)} submitted${avg!=null?' · average grade '+avg.toFixed(1)+'% ('+cls(avg)+')':''}${tf!=='open'?' · showing '+({all:'all',todo:'not started',doing:'in progress',done:'submitted',late:'overdue'}[tf]):''}`;
+  $('#taskSub').textContent=`${asView==='all'?'':semName(asView)+' · '}${pool.length} ${pool.length===1?'assignment':'assignments'} · ${cnt(F.done)} submitted${avg!=null?' · average grade '+avg.toFixed(1)+'% ('+cls(avg)+')':''}${tf!=='open'?' · showing '+({all:'all',todo:'not started',doing:'in progress',done:'submitted',late:'overdue'}[tf]):''}`;
   const list=pool.filter(F[tf]||F.open).sort((a,b)=>(a.status==='done')-(b.status==='done')||(a.status==='done'?(a.due<b.due?1:-1):(a.due<b.due?-1:1)));
-  if(!list.length){$('#tasks').innerHTML=`<div class="glass pad empty">${S.tasks.length?'Nothing in this view. Pick another box above.':'No assignments yet. Add one and choose its module from your list.'}</div>`;return}
-  if(tv==='mod'){const ids=[...S.modules.map(m=>m.id),''];
+  if(!list.length){$('#tasks').innerHTML=`<div class="glass pad empty">${!S.tasks.length?'No assignments yet. Add one and choose its module from your list.':!pool.length&&asView!=='all'?`No ${esc(semName(asView))} assignments yet.${semMods.length?'':` Add ${esc(semName(asView))} modules first, then their assignments.`}`:'Nothing in this view. Pick another box above.'}</div>`;return}
+  if(tv==='mod'){const ids=[...semMods.map(m=>m.id),''];
     $('#tasks').innerHTML=ids.map(id=>{const l=list.filter(t=>(modOf(t.mod)?t.mod:'')===id);if(!l.length)return '';const m=modOf(id),all=S.tasks.filter(t=>(modOf(t.mod)?t.mod:'')===id),dn=all.filter(t=>t.status==='done').length;
       return `<section class="mgrp"><header><h3><i style="background:${col(m)}"></i>${esc(m?(m.code?m.code+' · ':'')+m.name:'No module')}</h3><span class="note-s">${dn} of ${all.length} submitted${m&&stats(m).cur!=null?' · module mark so far '+pct(stats(m).cur):''}</span></header>${l.map(taskRow).join('')}</section>`}).join('')}
   else $('#tasks').innerHTML=list.map(taskRow).join('');
@@ -891,7 +899,7 @@ function renderFormulas(){const q=$('#fq').value.toLowerCase().trim(),cur=curFx(
 /* forms */
 const SELS={ctype:['Lecture','Seminar','Tutorial','Workshop','Lab','Other'].map(x=>[x,x]),daysel:DAYS.map((d,i)=>[i+1,d]),yearsel:[1,2,3,4].map(y=>[y,'Year '+y]),semsel:[[1,'Semester 1'],[2,'Semester 2'],['both','Both semesters (full year)']]};
 const FORMS={module:{coll:'modules',label:'module',def:()=>({code:'',name:'',credits:20,year:S.degree.cur||1,sem:modView===1||modView===2?modView:curSem(),lecturer:'',target:70,color:COLORS[S.modules.length%COLORS.length]}),f:[['name','Module name','text',1,1],['code','Code','text'],['credits','Credits','number'],['year','Year of study','yearsel'],['sem','Semester','semsel'],['target','Target mark %','number'],['lecturer','Lecturer','text',0,1],['color','Colour','color',0,1]]},
-task:{coll:'tasks',label:'assignment',def:()=>({title:'',mod:$('#tmodf').value||S.modules[0]?.id||'',due:plus(7),weight:'',status:'todo',grade:'',brief:'',feedback:''}),f:[['mod','Module','mod',0,1],['title','Assignment title','text',1,1],['due','Due date','date',1],['weight','Weight % of module','number'],['status','Status','status'],['grade','Grade once marked: a % (80) or a score (80/100)','grade',0,1],['brief','Brief: word limit, format, where to submit','textarea',0,1],['steps','Add the standard step checklist (brief, research, plan, draft, check, proofread, submit)','check',0,1]]},
+task:{coll:'tasks',label:'assignment',def:()=>({title:'',mod:$('#tmodf').value||S.modules.find(m=>taskInSem({mod:m.id},asView??'all'))?.id||S.modules[0]?.id||'',due:plus(7),weight:'',status:'todo',grade:'',brief:'',feedback:''}),f:[['mod','Module','mod',0,1],['title','Assignment title','text',1,1],['due','Due date','date',1],['weight','Weight % of module','number'],['status','Status','status'],['grade','Grade once marked: a % (80) or a score (80/100)','grade',0,1],['brief','Brief: word limit, format, where to submit','textarea',0,1],['steps','Add the standard step checklist (brief, research, plan, draft, check, proofread, submit)','check',0,1]]},
 class:{coll:'classes',label:'class',def:()=>{const w=dow(today());return {mod:S.modules[0]?.id||'',type:'Lecture',day:w>5?1:w,start:'10:00',end:'11:00',room:'',from:'',until:''}},f:[['mod','Module','mod',0,1],['type','Type','ctype'],['day','Day','daysel'],['start','Starts','time',1],['end','Ends','time',1],['room','Room or online link','text',0,1],['from','First week (optional)','date'],['until','Last week (optional)','date']]},
 folder:{coll:'folders',label:'folder',def:()=>({name:'',parent:curF,mod:''}),f:[['name','Folder name','text',1,1],['mod','Linked module (colours the folder)','mod',0,1]]},
 exam:{coll:'exams',label:'exam',def:()=>({title:'',mod:S.modules[0]?.id||'',date:plus(30),time:'09:30',room:'',weight:'',grade:'',prep:0}),f:[['mod','Module','mod',0,1],['title','Exam','text',1,1],['date','Date','date',1],['time','Start time','time'],['room','Location','text'],['weight','Weight % of module','number'],['grade','Result once released: a % (80) or a score (80/100)','grade',0,1]]}};
@@ -939,7 +947,7 @@ $('#mform').addEventListener('submit',ev=>{ev.preventDefault();if(!editing)retur
   if(editing.kind==='theme'){closeForm();return}
   if(editing.kind==='terms'){const fd=new FormData(ev.target),t={};for(const n of [1,2]){const f=fd.get('f'+n),u=fd.get('u'+n);if(!f||!u||u<f){const el=ev.target.elements[(!f?'f':'u')+n];el.focus();el.setCustomValidity(!f||!u?'Required':'The last day needs to be after the first day');el.reportValidity();el.setCustomValidity('');return}t[n]={from:f,until:u}}
     if(t[2].from<=t[1].until){const el=ev.target.elements.f2;el.focus();el.setCustomValidity('Semester 2 needs to start after Semester 1 ends');el.reportValidity();el.setCustomValidity('');return}
-    S.terms=t;ttSem=null;modView=null;save();closeForm();renderAll();toast('Semester dates saved');return}
+    S.terms=t;ttSem=null;modView=null;asView=null;save();closeForm();renderAll();toast('Semester dates saved');return}
   if(editing.kind==='cal'){const fd=new FormData(ev.target);S.cal={dl:fd.get('dl')==='on',ex:fd.get('ex')==='on',cl:fd.get('cl')==='on',rem:+fd.get('rem')||2};save();calDownload();return}
   if(editing.kind==='degree'){const fd=new FormData(ev.target),w={},m={};for(const y of [1,2,3,4]){w[y]=Math.max(0,+fd.get('w'+y)||0);const mv=String(fd.get('m'+y)||'').trim();if(mv!==''&&!isNaN(+mv))m[y]=+mv}
     S.degree={cur:+fd.get('cur')||1,target:+fd.get('target')||70,w,manual:m};save();closeForm();renderAll();toast('Degree settings saved');return}
@@ -1025,6 +1033,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-act]');i
   else if(a==='cal')openCal();
   else if(a==='terms')openTerms();
   else if(a==='ttsem'){ttSem=+b.dataset.s;renderTimetable()}
+  else if(a==='asem'){asView=b.dataset.s==='all'?'all':+b.dataset.s;renderTasks()}
   else if(a==='modsem'){modView=b.dataset.s==='all'?'all':+b.dataset.s;renderModules()}
   else if(a==='degset')openDegree();
   else if(a==='calcopy'){const u='https://'+calUrl();try{navigator.clipboard.writeText(u).then(()=>toast('Calendar link copied'),()=>toast(u))}catch(e){toast(u)}}

@@ -1021,7 +1021,12 @@ const VIEWS=['overview','timetable','modules','assignments','exams','files','for
 function route(){let h=location.hash.slice(1);if(h==='notes')h='files';const v=VIEWS.includes(h)?h:'overview';$$('[data-view]').forEach(s=>s.hidden=s.dataset.view!==v);$$('.nav a').forEach(a=>a.setAttribute('aria-current',a.getAttribute('href')==='#'+v?'page':'false'));window.scrollTo(0,0)}
 window.addEventListener('hashchange',route);
 function renderAll(){$('#fmain').dataset.id='';renderOverview();renderTimetable();renderDegree();renderModules();renderTasks();renderExams();renderFiles()}
-if(!inClaude&&'serviceWorker' in navigator&&location.protocol==='https:'){try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}}
+if(!inClaude&&'serviceWorker' in navigator&&location.protocol==='https:'){try{
+  const hadSW=!!navigator.serviceWorker.controller;let reloaded=false;
+  navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{const chk=()=>reg.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')chk()});setInterval(chk,30*60000)}).catch(()=>{});
+  // when a new version takes over, reload once so it shows straight away (only if nothing is being typed)
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!hadSW||reloaded)return;const go=()=>{if(reloaded)return;if(syBusyTyping()){setTimeout(go,5000);return}reloaded=true;if(SY.dirty)syPush();location.reload()};go()});
+}catch(e){}}
 renderAll();renderCalc();drawT();
 if(!inClaude){syShow();syPull();window.addEventListener('focus',()=>syPull());document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')syPull();else if(SY.dirty)syPush()});window.addEventListener('online',()=>syPull());setInterval(()=>{if(document.visibilityState==='visible')syPull()},60000)}
 setInterval(()=>{if(document.visibilityState==='visible'){renderToday();if(location.hash==='#timetable')renderTimetable()}},60000);

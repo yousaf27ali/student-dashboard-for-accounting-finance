@@ -324,6 +324,7 @@ table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-bl
 <section data-view="modules" hidden>
   <div class="head"><div><h1>Modules</h1><p class="sub" id="modSub"></p></div><button class="btn pri" data-act="add" data-kind="module">+ Add module</button></div>
   <div class="glass pad card" id="degree"></div>
+  <div class="ttbar"><div class="seg" id="modsem"><button data-act="modsem" data-s="1" aria-pressed="false">Semester 1</button><button data-act="modsem" data-s="2" aria-pressed="false">Semester 2</button><button data-act="modsem" data-s="all" aria-pressed="false">All modules</button></div><span class="note-s" id="modSemInfo"></span></div>
   <div class="mods" id="mods"></div>
 </section>
 
@@ -559,7 +560,7 @@ function termRanges(c){const cs=classSem(c),t=S.terms||{};const rs=cs===1||cs===
 const activeOn=(c,d)=>termRanges(c).some(r=>(!r.from||d>=r.from)&&(!r.until||d<=r.until));
 const offText=(c,d)=>{const rs=termRanges(c),nx=rs.find(r=>r.from&&d<r.from);return nx?'Starts '+fmt(nx.from):rs.length&&rs.at(-1).until?'Ended '+fmt(rs.at(-1).until):'Not running this week'};
 const fmtS=s=>s?pdate(s).toLocaleDateString(undefined,{day:'numeric',month:'short'}):'';
-let ttSem=null;
+let ttSem=null,modView=null;
 function openTerms(){editing={kind:'terms'};$('#mfields').oninput=null;const t=S.terms;$('#mtitle').textContent='Semester dates';$('#msave').textContent='Save';
   $('#mfields').innerHTML=`<p class="wide note-s" style="margin:0">When each semester’s teaching starts and ends. Your timetable, today’s classes and calendar use these, so Semester 1 classes stop when Semester 1 ends. Check your uni’s term dates page.</p>
   <div class="wide termtab"><span></span><span class="note-s">First day</span><span class="note-s">Last day</span>${[1,2].map(n=>`<b>Semester ${n}</b><input type="date" name="f${n}" value="${esc(t[n]?.from||'')}" aria-label="Semester ${n} first day" required><input type="date" name="u${n}" value="${esc(t[n]?.until||'')}" aria-label="Semester ${n} last day" required>`).join('')}</div>
@@ -678,12 +679,16 @@ function renderModules(){
     <div class="mline"><span>Secured so far<br><span class="big" style="color:var(--acc)">${(Math.round(s.gw/10)/10).toLocaleString(undefined,{maximumFractionDigits:1})}%</span><br>of the whole module</span><span style="text-align:right">Average on marked work<br><span class="big" style="color:var(--ink)">${pct(s.cur)}</span><br>${s.w}% assessed · ${open} open ${open===1?'task':'tasks'}</span></div>
     <div class="meter"><i style="width:${Math.min(100,s.w)}%;background:${col(m)}"></i></div>
     <div class="need">${need}</div>${ex?`<div class="mline"><span>Next exam</span><span>${esc(fmt(ex.date))} · ${until(ex.date)} days</span></div>`:''}</article>`};
-  const yrs=new Set(S.modules.map(modYear)),cy=S.degree.cur,cs=curSem(),order=v=>v===1?1:v===2?2:v==='both'?3:4,groups={};
-  for(const m of S.modules){const k=modYear(m)+'|'+(modSem(m)??'none');(groups[k]=groups[k]||[]).push(m)}
+  if(modView==null)modView=curSem();$$('#modsem button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===String(modView)));
+  const shown=modView==='all'?S.modules:S.modules.filter(m=>modYear(m)===S.degree.cur&&[modView,'both',null].includes(modSem(m)));
+  {let a=0,c=0;for(const m of shown){const st=stats(m),k=num(m.credits)||0;if(st.cur!=null&&k){a+=st.cur*k;c+=k}}const cr2=shown.reduce((t,m)=>t+(num(m.credits)||0),0);
+   $('#modSemInfo').textContent=modView==='all'?'Every module, grouped by year and semester':`Year ${S.degree.cur} · ${shown.length} ${shown.length===1?'module':'modules'} · ${cr2} credits${c?` · average ${pct(a/c)} (${cls(a/c)})`:''}${modView===curSem()&&!inBreak()?' · this semester':''}`}
+  const yrs=new Set(shown.map(modYear)),cy=S.degree.cur,cs=curSem(),order=v=>v===1?1:v===2?2:v==='both'?3:4,groups={};
+  for(const m of shown){const k=modYear(m)+'|'+(modSem(m)??'none');(groups[k]=groups[k]||[]).push(m)}
   const keys=Object.keys(groups).sort((a,b)=>{const [ya,sa]=a.split('|'),[yb,sb]=b.split('|'),pa=+ya===cy?0:+ya>cy?1:2,pb=+yb===cy?0:+yb>cy?1:2;return pa-pb||+yb-+ya||order(sa==='none'?null:sa==='both'?'both':+sa)-order(sb==='none'?null:sb==='both'?'both':+sb)});
   $('#mods').innerHTML=keys.map(k=>{const [y,sv]=k.split('|'),sem=sv==='none'?null:sv==='both'?'both':+sv,ms=groups[k];let a=0,c=0;for(const m of ms){const st=stats(m),cr=num(m.credits)||0;if(st.cur!=null&&cr){a+=st.cur*cr;c+=cr}}
     const cr=ms.reduce((t,m)=>t+(num(m.credits)||0),0),now=+y===cy&&(sem===cs||sem==='both');
-    return `<div class="mgrp"><h2>${yrs.size>1?`Year ${esc(y)} · `:''}${esc(semName(sem))}${now&&sem!=='both'?'<span class="badge">Now</span>':''}</h2><span class="note-s">${ms.length} ${ms.length===1?'module':'modules'} · ${cr} credits${c?` · average ${pct(a/c)} (${cls(a/c)})`:''}${sem==null?' · edit a module to choose its semester':''}</span></div>`+ms.map(card).join('')}).join('')||'<div class="glass pad empty">No modules yet. Add your first one to start tracking.</div>';
+    return `<div class="mgrp"><h2>${yrs.size>1?`Year ${esc(y)} · `:''}${esc(semName(sem))}${now&&sem!=='both'?'<span class="badge">Now</span>':''}</h2><span class="note-s">${ms.length} ${ms.length===1?'module':'modules'} · ${cr} credits${c?` · average ${pct(a/c)} (${cls(a/c)})`:''}${sem==null?' · edit a module to choose its semester':''}</span></div>`+ms.map(card).join('')}).join('')||(S.modules.length?`<div class="glass pad empty">No ${esc(semName(modView))} modules in Year ${S.degree.cur} yet. Add one, or edit a module and choose its semester.</div>`:'<div class="glass pad empty">No modules yet. Add your first one to start tracking.</div>');
 }
 let tf='open',tv='list';const openA=new Set();
 const tprog=t=>{const st=t.steps||[];if(st.length)return {d:st.filter(x=>x.done).length,n:st.length,p:st.filter(x=>x.done).length/st.length*100};return {d:0,n:0,p:t.status==='done'?100:t.status==='doing'?50:0}};
@@ -885,7 +890,7 @@ function renderFormulas(){const q=$('#fq').value.toLowerCase().trim(),cur=curFx(
 
 /* forms */
 const SELS={ctype:['Lecture','Seminar','Tutorial','Workshop','Lab','Other'].map(x=>[x,x]),daysel:DAYS.map((d,i)=>[i+1,d]),yearsel:[1,2,3,4].map(y=>[y,'Year '+y]),semsel:[[1,'Semester 1'],[2,'Semester 2'],['both','Both semesters (full year)']]};
-const FORMS={module:{coll:'modules',label:'module',def:()=>({code:'',name:'',credits:20,year:S.degree.cur||1,sem:curSem(),lecturer:'',target:70,color:COLORS[S.modules.length%COLORS.length]}),f:[['name','Module name','text',1,1],['code','Code','text'],['credits','Credits','number'],['year','Year of study','yearsel'],['sem','Semester','semsel'],['target','Target mark %','number'],['lecturer','Lecturer','text',0,1],['color','Colour','color',0,1]]},
+const FORMS={module:{coll:'modules',label:'module',def:()=>({code:'',name:'',credits:20,year:S.degree.cur||1,sem:modView===1||modView===2?modView:curSem(),lecturer:'',target:70,color:COLORS[S.modules.length%COLORS.length]}),f:[['name','Module name','text',1,1],['code','Code','text'],['credits','Credits','number'],['year','Year of study','yearsel'],['sem','Semester','semsel'],['target','Target mark %','number'],['lecturer','Lecturer','text',0,1],['color','Colour','color',0,1]]},
 task:{coll:'tasks',label:'assignment',def:()=>({title:'',mod:$('#tmodf').value||S.modules[0]?.id||'',due:plus(7),weight:'',status:'todo',grade:'',brief:'',feedback:''}),f:[['mod','Module','mod',0,1],['title','Assignment title','text',1,1],['due','Due date','date',1],['weight','Weight % of module','number'],['status','Status','status'],['grade','Grade once marked: a % (80) or a score (80/100)','grade',0,1],['brief','Brief: word limit, format, where to submit','textarea',0,1],['steps','Add the standard step checklist (brief, research, plan, draft, check, proofread, submit)','check',0,1]]},
 class:{coll:'classes',label:'class',def:()=>{const w=dow(today());return {mod:S.modules[0]?.id||'',type:'Lecture',day:w>5?1:w,start:'10:00',end:'11:00',room:'',from:'',until:''}},f:[['mod','Module','mod',0,1],['type','Type','ctype'],['day','Day','daysel'],['start','Starts','time',1],['end','Ends','time',1],['room','Room or online link','text',0,1],['from','First week (optional)','date'],['until','Last week (optional)','date']]},
 folder:{coll:'folders',label:'folder',def:()=>({name:'',parent:curF,mod:''}),f:[['name','Folder name','text',1,1],['mod','Linked module (colours the folder)','mod',0,1]]},
@@ -934,7 +939,7 @@ $('#mform').addEventListener('submit',ev=>{ev.preventDefault();if(!editing)retur
   if(editing.kind==='theme'){closeForm();return}
   if(editing.kind==='terms'){const fd=new FormData(ev.target),t={};for(const n of [1,2]){const f=fd.get('f'+n),u=fd.get('u'+n);if(!f||!u||u<f){const el=ev.target.elements[(!f?'f':'u')+n];el.focus();el.setCustomValidity(!f||!u?'Required':'The last day needs to be after the first day');el.reportValidity();el.setCustomValidity('');return}t[n]={from:f,until:u}}
     if(t[2].from<=t[1].until){const el=ev.target.elements.f2;el.focus();el.setCustomValidity('Semester 2 needs to start after Semester 1 ends');el.reportValidity();el.setCustomValidity('');return}
-    S.terms=t;ttSem=null;save();closeForm();renderAll();toast('Semester dates saved');return}
+    S.terms=t;ttSem=null;modView=null;save();closeForm();renderAll();toast('Semester dates saved');return}
   if(editing.kind==='cal'){const fd=new FormData(ev.target);S.cal={dl:fd.get('dl')==='on',ex:fd.get('ex')==='on',cl:fd.get('cl')==='on',rem:+fd.get('rem')||2};save();calDownload();return}
   if(editing.kind==='degree'){const fd=new FormData(ev.target),w={},m={};for(const y of [1,2,3,4]){w[y]=Math.max(0,+fd.get('w'+y)||0);const mv=String(fd.get('m'+y)||'').trim();if(mv!==''&&!isNaN(+mv))m[y]=+mv}
     S.degree={cur:+fd.get('cur')||1,target:+fd.get('target')||70,w,manual:m};save();closeForm();renderAll();toast('Degree settings saved');return}
@@ -1020,6 +1025,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-act]');i
   else if(a==='cal')openCal();
   else if(a==='terms')openTerms();
   else if(a==='ttsem'){ttSem=+b.dataset.s;renderTimetable()}
+  else if(a==='modsem'){modView=b.dataset.s==='all'?'all':+b.dataset.s;renderModules()}
   else if(a==='degset')openDegree();
   else if(a==='calcopy'){const u='https://'+calUrl();try{navigator.clipboard.writeText(u).then(()=>toast('Calendar link copied'),()=>toast(u))}catch(e){toast(u)}}
   else if(a==='cdoc'){const c=S.classes.find(x=>x.id===id);if(!c)return;const d=iso(today()),m=modOf(c.mod);let n=S.notes.find(x=>x.cls===c.id&&x.date===d);
